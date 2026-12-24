@@ -1,16 +1,16 @@
-// ── English Locale (EN) — Intellectual Genealogy Map of the U.S. Constitution (v5) ──
+// ── English Locale (EN) — Intellectual Genealogy Map of the U.S. Constitution (v6) ──
 window.GENEALOGY_LOCALES = window.GENEALOGY_LOCALES || {};
 
 window.GENEALOGY_LOCALES.en = {
   meta: {
     lang: "en",
     dir: "ltr",
-    pageTitle: "Intellectual Genealogy Map of the U.S. Constitution (509 BCE – 1791)",
-    metaDescription: "Interactive bilingual intellectual genealogy map tracing 25 centuries of ideas behind the U.S. Constitution (37 nodes, 86 documented links) with Bundled Spine routing and Focus Mode."
+    pageTitle: "Intellectual Genealogy Map of the U.S. Constitution (509 BCE – 2024)",
+    metaDescription: "Interactive bilingual intellectual genealogy map tracing 25 centuries of ideas behind the U.S. Constitution (87 nodes (37 roots & Founders + 50 landmark events), 136 documented links) with Bundled Spine routing and Focus Mode."
   },
   ui: {
     h1: "Intellectual Genealogy of the U.S. Constitution",
-    h2: "From Ancient Roots to the Bill of Rights — 25 Centuries of Intellectual Influence (509 BCE – 1791)",
+    h2: "From Ancient Roots to 21st-Century Constitutional Tests — 26 Centuries of Ideas & Landmarks (509 BCE – 2024)",
     methodologyHtml: `Reviewed against Bailyn, Wood, Lutz, Rakove, Laslett, Hamburger, Farrand, and Founders&nbsp;Online.
       Click any card to <strong>select (lock) it</strong> and scroll freely along its routed pathways (click again to deselect).
       <span class="badge-sample debated">Debated</span> cards and dashed paths mark contested claims; toggle
@@ -58,6 +58,16 @@ window.GENEALOGY_LOCALES.en = {
     statusPinned: (title, mode) => `Selected: “${title}” (${mode}) — click again to deselect`,
     statusDebated: "Active filter: Contested & debated historiographical links",
     statusLevel: (num, title) => `Filtered to Tier ${num}: ${title}`,
+    sourcesToggleHintOpen: "Hide sources",
+    sourcesToggleHintClosed: "Expand sources & archive links",
+    sourcesCountLabel: (n) => `${n} Sources & Archives`,
+    eraSectionSubtitle: "Post-1791 amendments, crises, and Supreme Court landmarks — click any event to illuminate its constitutional principles and intellectual roots:",
+    eraAutoFilterNote: (n) => `Auto-showing ${n} matching event${Number(n) === 1 ? "" : "s"} across all 50 landmarks`,
+    eraClearAutoBtn: "Return to selected tab",
+    drawerRelatedPrinciplesTitle: "Related Constitutional Principles",
+    drawerIntellectualRootsTitle: "Intellectual Roots (Tiers 1–4)",
+    eventFeaturedBadge: "Key Landmark",
+    statusPrincipleWithEvents: (lbl, n) => `Tracing principle “${lbl}” (+ ${n} linked historical landmark${Number(n) === 1 ? "" : "s"} in Tier 6)`,
     sourcesHeading: "Primary Sources & Historiographical References",
     sourcesCaveat: "This map is an educational and analytical synthesis. Historians debate the relative weight of each intellectual tradition; pathways represent well-documented scholarly lineages rather than rigid causal laws."
   },
@@ -66,7 +76,8 @@ window.GENEALOGY_LOCALES.en = {
     { id: 2, key: "l2", numFa: "2", title: "Religious, English & Colonial Tradition", shortTitle: "Religious,\nEnglish &\nColonial", colorVar: "--l2" },
     { id: 3, key: "l3", numFa: "3", title: "European Enlightenment", shortTitle: "European\nEnlightenment", colorVar: "--l3" },
     { id: 4, key: "l4", numFa: "4", title: "Founders & Convention", shortTitle: "Founders &\nConvention", colorVar: "--l4" },
-    { id: 5, key: "l5", numFa: "5", title: "Final Document", shortTitle: "Final\nDocument", colorVar: "--l5" }
+    { id: 5, key: "l5", numFa: "5", title: "Final Document", shortTitle: "Final\nDocument", colorVar: "--l5" },
+    { id: 6, key: "l6", numFa: "6", title: "Constitutional Legacy & Landmarks", shortTitle: "Constitutional\nLegacy &\nLandmarks", colorVar: "--l6" }
   ],
 
   nodes: [
@@ -583,18 +594,22 @@ window.GENEALOGY_LOCALES.en = {
         title: "🏛️ Structure of Government",
         items: [
           {
+            id: "p-separation",
             label: "Separation of Powers → Montesquieu / State Constitutions",
             nodes: ["node-english-bill", "node-montesquieu", "node-colonial-charters", "node-adams", "node-madison", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-checks",
             label: "Checks & Balances → Madison / Hume / Witherspoon",
             nodes: ["node-hume", "node-scottish", "node-witherspoon", "node-montesquieu", "node-madison", "node-constitution"]
           },
           {
+            id: "p-federalism",
             label: "Federalism → Great Compromise + Colonial Charters (vs. Articles)",
             nodes: ["node-colonial-charters", "node-vattel", "node-articles", "node-franklin", "node-madison", "node-compromise", "node-constitution"]
           },
           {
+            id: "p-bicameralism",
             label: "Bicameralism → Polybius / Adams / Great Compromise",
             nodes: ["node-rome", "node-paine", "node-adams", "node-madison", "node-compromise", "node-constitution"]
           }
@@ -604,18 +619,22 @@ window.GENEALOGY_LOCALES.en = {
         title: "⚖️ Rule of Law",
         items: [
           {
+            id: "p-due-process",
             label: "Due Process → Magna Carta (Clause 39) / Common Law",
             nodes: ["node-magna", "node-commonlaw", "node-colonial-charters", "node-madison", "node-constitution"]
           },
           {
+            id: "p-judicial-review",
             label: "Judicial Review → Coke / Otis → Hamilton (established 1803)",
             nodes: ["node-rome", "node-petition", "node-commonlaw", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-common-law",
             label: "Common Law Tradition → Blackstone / Coke",
             nodes: ["node-magna", "node-petition", "node-commonlaw", "node-madison", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-natural-rights",
             label: "Natural Rights → Stoics / Grotius / Locke / Sidney",
             nodes: ["node-stoics", "node-grotius", "node-locke", "node-sidney", "node-jefferson", "node-mason", "node-constitution"]
           }
@@ -625,22 +644,27 @@ window.GENEALOGY_LOCALES.en = {
         title: "🗽 Bill of Rights (First 10 Amendments)",
         items: [
           {
+            id: "p-amend1",
             label: "Amendment I (Speech/Religion) → Jefferson / Locke / Baptist dissenters",
             nodes: ["node-williams", "node-locke", "node-jefferson", "node-madison", "node-constitution"]
           },
           {
+            id: "p-amend2-8",
             label: "Amendments II & VIII → English Bill of Rights (1689) / Mason",
             nodes: ["node-english-bill", "node-mason", "node-constitution"]
           },
           {
+            id: "p-amend3",
             label: "Amendment III → Colonial grievance (no English equivalent)",
             nodes: ["node-colonial-charters", "node-whig", "node-mason", "node-antifed", "node-constitution"]
           },
           {
+            id: "p-amend4-7",
             label: "Amendments IV–VII (Privacy, Trial & Juries) → Common Law / Blackstone",
             nodes: ["node-magna", "node-petition", "node-commonlaw", "node-mason", "node-constitution"]
           },
           {
+            id: "p-amend9-10",
             label: "Amendments IX & X (Retained Rights) → Anti-Federalist innovation",
             nodes: ["node-whig", "node-montesquieu", "node-mason", "node-antifed", "node-madison", "node-constitution"]
           }
@@ -650,18 +674,22 @@ window.GENEALOGY_LOCALES.en = {
         title: "🌐 Philosophical Foundations",
         items: [
           {
+            id: "p-popular-sovereignty",
             label: "Popular Sovereignty → Wilson / Morris / Locke / Paine",
             nodes: ["node-locke", "node-scottish", "node-paine", "node-wilson", "node-morris", "node-constitution"]
           },
           {
+            id: "p-social-contract",
             label: "Social Contract → Colonial Compacts / Locke",
             nodes: ["node-calvin", "node-colonial-charters", "node-locke", "node-jefferson", "node-constitution"]
           },
           {
+            id: "p-covenant",
             label: "Covenant Theology → Bible / Calvin / Witherspoon",
             nodes: ["node-bible", "node-calvin", "node-colonial-charters", "node-witherspoon", "node-constitution"]
           },
           {
+            id: "p-mixed-republic",
             label: "Mixed Republic → Aristotle / Polybius / Adams",
             nodes: ["node-athens", "node-rome", "node-montesquieu", "node-adams", "node-madison", "node-constitution"]
           }
@@ -673,17 +701,21 @@ window.GENEALOGY_LOCALES.en = {
   },
 
   sources: [
-    "Bernard Bailyn, <em>The Ideological Origins of the American Revolution</em> (1967)",
-    "Gordon S. Wood, <em>The Creation of the American Republic, 1776–1787</em> (1969)",
-    "Donald S. Lutz, “The Relative Influence of European Writers on Late Eighteenth-Century American Political Thought,” <em>American Political Science Review</em> (1984); and <em>The Origins of American Constitutionalism</em> (1988)",
-    "Jack N. Rakove, <em>Original Meanings: Politics and Ideas in the Making of the Constitution</em> (1996)",
-    "Max Farrand (ed.), <em>The Records of the Federal Convention of 1787</em>",
-    "Peter Laslett (ed.), <em>John Locke: Two Treatises of Government</em> (1960) — dating composition prior to 1689",
-    "Philip Hamburger, <em>Separation of Church and State</em> (2002) and Edwin S. Gaustad, <em>Liberty of Conscience: Roger Williams in America</em> (1991)",
-    "Pauline Maier, <em>American Scripture: Making the Declaration of Independence</em> (1997) and Garry Wills, <em>Inventing America</em> (1978) — on the Scottish Enlightenment",
-    "David S. Schwartz &amp; John Mikhail, “The Other Madison Problem,” 89 <em>Fordham Law Review</em> 2033 (2021)",
-    "Elisabeth Tooker vs. Donald Grinde &amp; Bruce Johansen — on the Iroquois influence debate (1980s–2000s)",
-    "National Constitution Center — “Forgotten Founders: Gouverneur Morris” and “James Wilson, Popular Sovereignty, and the Electoral College”",
-    "Founders Online (National Archives) — papers of Madison, Jefferson, Franklin, and peers, including Jefferson to Henry Lee (May 8, 1825)"
+    { text: "Bernard Bailyn, <em>The Ideological Origins of the American Revolution</em> (1967)" },
+    { text: "Gordon S. Wood, <em>The Creation of the American Republic, 1776–1787</em> (1969)" },
+    { text: "Donald S. Lutz, “The Relative Influence of European Writers on Late Eighteenth-Century American Political Thought,” <em>American Political Science Review</em> (1984); and <em>The Origins of American Constitutionalism</em> (1988)" },
+    { text: "Jack N. Rakove, <em>Original Meanings: Politics and Ideas in the Making of the Constitution</em> (1996)" },
+    { text: "Max Farrand (ed.), <em>The Records of the Federal Convention of 1787</em>", url: "https://memory.loc.gov/ammem/amlaw/lwfr.html", linkLabel: "Library of Congress" },
+    { text: "Peter Laslett (ed.), <em>John Locke: Two Treatises of Government</em> (1960) — dating composition prior to 1689" },
+    { text: "Philip Hamburger, <em>Separation of Church and State</em> (2002) and Edwin S. Gaustad, <em>Liberty of Conscience: Roger Williams in America</em> (1991)" },
+    { text: "Pauline Maier, <em>American Scripture: Making the Declaration of Independence</em> (1997) and Garry Wills, <em>Inventing America</em> (1978)" },
+    { text: "Eric Foner, <em>The Second Founding: How the Civil War and Reconstruction Remade the Constitution</em> (2019) and Akhil Reed Amar, <em>America's Constitution: A Biography</em> (2005)" },
+    { text: "David S. Schwartz &amp; John Mikhail, “The Other Madison Problem,” 89 <em>Fordham Law Review</em> 2033 (2021)" },
+    { text: "Elisabeth Tooker vs. Donald Grinde &amp; Bruce Johansen — on the Iroquois influence debate (1980s–2000s)" },
+    { text: "Founders Online (National Archives) — searchable papers of Madison, Jefferson, Washington, Adams, Hamilton, and Franklin", url: "https://founders.archives.gov/", linkLabel: "Founders Online" },
+    { text: "National Constitution Center — Interactive Constitution &amp; scholarly essays on the Founders and Amendments", url: "https://constitutioncenter.org/the-constitution", linkLabel: "Constitution Center" },
+    { text: "Constitution Annotated (Library of Congress) — official clause-by-clause Supreme Court doctrine and analysis", url: "https://constitution.congress.gov/", linkLabel: "Constitution Annotated" },
+    { text: "Oyez Project (Cornell LII &amp; Chicago-Kent) — Supreme Court case archive, opinions, and oral arguments", url: "https://www.oyez.org/", linkLabel: "Oyez Archive" },
+    { text: "The Avalon Project (Yale Law School) — primary texts of Magna Carta, colonial charters, and The Federalist Papers", url: "https://avalon.law.yale.edu/", linkLabel: "Avalon Project" }
   ]
 };

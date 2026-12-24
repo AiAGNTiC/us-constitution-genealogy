@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" id="metaDesc" content="نقشهٔ تعاملی دوزبانهٔ تبارشناسی فکری قانون اساسی ایالات متحده و منشور حقوق (۵۰۹ ق.م تا ۱۷۹۱) | Interactive bilingual intellectual genealogy map of the U.S. Constitution." />
+  <meta name="description" id="metaDesc" content="نقشهٔ تعاملی دوزبانهٔ تبارشناسی فکری قانون اساسی ایالات متحده و ۵۰ واقعهٔ کلیدی تاریخ آن (۵۰۹ ق.م تا ۲۰۲۴) | Interactive bilingual intellectual genealogy map of the U.S. Constitution." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Intellectual Genealogy Map of the U.S. Constitution | نقشهٔ تبارشناسی فکری قانون اساسی آمریکا" />
-  <meta property="og:description" content="Interactive bilingual (Persian / English) historical genealogy map tracing 25 centuries of ideas behind the U.S. Constitution (37 nodes, 86 documented links) with Bundled Spine routing and Focus Mode." />
+  <meta property="og:description" content="Interactive bilingual (Persian / English) historical genealogy map tracing 26 centuries of ideas and 50 constitutional landmarks (87 nodes, 136 documented links)." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#020617" />
-  <title>نقشهٔ تبارشناسی فکری قانون اساسی آمریکا (۵۰۹ ق.م – ۱۷۹۱)</title>
+  <title>نقشهٔ تبارشناسی فکری قانون اساسی آمریکا (۵۰۹ ق.م – ۲۰۲۴)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,14 +17,13 @@
 </head>
 <body>
 
-  <!-- Off-Screen Top Edge Indicator Bar (Appears when connected cards are above viewport) -->
+  <!-- Off-Screen Top Edge Indicator Bar -->
   <nav class="offscreen-bar top" id="offscreenTopBar" aria-label="Off-screen connections above" hidden>
     <span class="offscreen-label" id="offscreenTopLabel"></span>
     <div class="offscreen-chips" id="offscreenTopChips"></div>
   </nav>
 
   <header class="site-header">
-    <!-- Top Utility Bar: Bilingual Switcher -->
     <div class="top-utility-bar">
       <div class="lang-switch" role="group" aria-label="Language switcher / تغییر زبان">
         <button type="button" class="lang-btn active" data-lang="fa" lang="fa">فارسی</button>
@@ -68,13 +67,13 @@
     <div class="tree-container" id="treeContainer"></div>
   </main>
 
-  <!-- Off-Screen Bottom Edge Indicator Bar (Appears just above Selection Dock) -->
+  <!-- Off-Screen Bottom Edge Indicator Bar -->
   <nav class="offscreen-bar bottom" id="offscreenBottomBar" aria-label="Off-screen connections below" hidden>
     <span class="offscreen-label" id="offscreenBottomLabel"></span>
     <div class="offscreen-chips" id="offscreenBottomChips"></div>
   </nav>
 
-  <!-- Floating Selection Dock (Stays accessible while scrolling freely) -->
+  <!-- Floating Selection Dock -->
   <div class="selection-dock" id="selectionDock" role="region" aria-live="polite" hidden>
     <button type="button" class="dock-target-btn" id="dockTargetBtn">
       <span class="dock-color-dot" id="dockColorDot"></span>
@@ -91,7 +90,7 @@
     </div>
   </div>
 
-  <!-- Slide-over Detail Drawer (Non-blocking on desktop so scrolling stays free!) -->
+  <!-- Slide-over Detail Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="detail-drawer" id="detailDrawer" role="dialog" aria-modal="false" aria-labelledby="drawerTitle" aria-hidden="true">
     <div class="drawer-header">
@@ -119,9 +118,21 @@
         <button type="button" class="drawer-mode-btn" id="drawerTraceSwitch"></button>
       </div>
 
+      <!-- Related Constitutional Principles (shown for Tier 6 Events) -->
+      <section class="drawer-links-section" id="drawerPrinciplesSection" hidden>
+        <h4><span id="drawerPrinciplesHeading"></span> <span class="count-pill" id="principlesCount">0</span></h4>
+        <div class="drawer-principle-chips" id="drawerPrincipleChips"></div>
+      </section>
+
       <section class="drawer-links-section" id="drawerIncomingSection">
         <h4><span id="drawerIncomingHeading"></span> <span class="count-pill" id="incomingCount">0</span></h4>
         <ul class="drawer-links-list" id="drawerIncomingList"></ul>
+      </section>
+
+      <!-- Intellectual Roots in Tiers 1-4 (shown for Tier 6 Events) -->
+      <section class="drawer-links-section" id="drawerRootsSection" hidden>
+        <h4><span id="drawerRootsHeading"></span> <span class="count-pill" id="rootsCount">0</span></h4>
+        <div class="drawer-root-chips" id="drawerRootChips"></div>
       </section>
 
       <section class="drawer-links-section" id="drawerOutgoingSection">
@@ -131,14 +142,38 @@
     </div>
   </aside>
 
+  <!-- Collapsible Sources Footer (Collapsed by default, expands on click) -->
   <footer class="sources-section">
-    <h3 id="sourcesHeading"></h3>
-    <ul class="sources-list" id="sourcesList"></ul>
-    <p class="sources-caveat" id="sourcesCaveat"></p>
+    <div class="sources-accordion" id="sourcesAccordion">
+      <button
+        type="button"
+        class="sources-toggle-btn"
+        id="sourcesToggleBtn"
+        aria-expanded="false"
+        aria-controls="sourcesPanel"
+      >
+        <span class="sources-toggle-main">
+          <span class="sources-icon" aria-hidden="true">📚</span>
+          <span class="sources-heading-text" id="sourcesHeading"></span>
+          <span class="sources-count-pill" id="sourcesCountPill"></span>
+        </span>
+        <span class="sources-toggle-right">
+          <span class="sources-toggle-hint" id="sourcesToggleHint"></span>
+          <span class="sources-chevron" aria-hidden="true">⌄</span>
+        </span>
+      </button>
+
+      <div class="sources-panel" id="sourcesPanel" hidden>
+        <ul class="sources-list" id="sourcesList"></ul>
+        <p class="sources-caveat" id="sourcesCaveat"></p>
+      </div>
+    </div>
   </footer>
 
   <script src="data.fa.js"></script>
+  <script src="events.fa.js"></script>
   <script src="data.en.js"></script>
+  <script src="events.en.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

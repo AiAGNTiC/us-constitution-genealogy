@@ -1,15 +1,15 @@
-// ── Persian Locale (FA) — Intellectual Genealogy Map of the U.S. Constitution (v5) ──
+// ── Persian Locale (FA) — Intellectual Genealogy Map of the U.S. Constitution (v6) ──
 window.GENEALOGY_LOCALES = window.GENEALOGY_LOCALES || {};
 window.GENEALOGY_LOCALES.fa = {
   meta: {
     lang: "fa",
     dir: "rtl",
-    pageTitle: "نقشهٔ تبارشناسی فکری قانون اساسی آمریکا (۵۰۹ ق.م – ۱۷۹۱)",
-    metaDescription: "نقشهٔ تعاملی دوزبانهٔ تبارشناسی فکری قانون اساسی ایالات متحده و منشور حقوق (۵۰۹ ق.م تا ۱۷۹۱) با معماری شاه‌رگ مینیمال، حالت فوکوس و ۳۷ گره و ۸۶ پیوند مستند."
+    pageTitle: "نقشهٔ تبارشناسی فکری قانون اساسی آمریکا (۵۰۹ ق.م – ۲۰۲۴)",
+    metaDescription: "نقشهٔ تعاملی دوزبانهٔ تبارشناسی فکری قانون اساسی ایالات متحده و منشور حقوق (۵۰۹ ق.م تا ۱۷۹۱) با معماری شاه‌رگ مینیمال، حالت فوکوس و ۸۷ گره (۳۷ ریشه و بنیان‌گذار + ۵۰ واقعهٔ تاریخی) و ۱۳۶ پیوند مستند."
   },
   ui: {
     h1: "نقشهٔ تبارشناسی فکری قانون اساسی آمریکا",
-    h2: "از ریشه‌های باستانی تا منشور حقوق — تحلیل تاریخی ۲۵ قرن تأثیر فکری (۵۰۹ ق.م – ۱۷۹۱)",
+    h2: "از ریشه‌های باستانی تا قانون اساسی و آزمون‌های دو قرن بعد — ۲۶ قرن تاریخ فکری و قضایی (۵۰۹ ق.م – ۲۰۲۴)",
     methodologyHtml: `بر پایهٔ Bailyn، Wood، Lutz، Rakove، Laslett، Hamburger، Farrand و Founders&nbsp;Online.
       روی هر کارت کلیک کنید تا <strong>انتخاب (قفل) شود</strong> و با اسکرول آزاد مسیرهای آن را دنبال کنید (کلیک مجدد = لغو انتخاب).
       کارت‌ها و خطوط <span class="badge-sample debated">مناقشه‌برانگیز</span> روابط مورد اختلاف مورخان را نشان می‌دهند و
@@ -57,6 +57,16 @@ window.GENEALOGY_LOCALES.fa = {
     statusPinned: (title, mode) => `کارت انتخاب‌شده: «${title}» (${mode}) — برای لغو دوباره کلیک کنید`,
     statusDebated: "فیلتر فعال: گره‌ها و ارتباط‌های مناقشه‌برانگیز",
     statusLevel: (num, title) => `فیلتر لایهٔ ${num}: ${title}`,
+    sourcesToggleHintOpen: "بستن فهرست منابع",
+    sourcesToggleHintClosed: "مشاهدهٔ منابع و لینک‌های مرجع",
+    sourcesCountLabel: (n) => `${n} منبع و آرشیو`,
+    eraSectionSubtitle: "پیامدها، متمم‌ها و پرونده‌های کلیدی تاریخ آمریکا پس از ۱۷۹۱ — روی هر واقعه کلیک کنید تا اصول و ریشه‌های فکری آن روشن شود:",
+    eraAutoFilterNote: (n) => `نمایش خودکار ${n} واقعهٔ مرتبط از میان همهٔ ۵۰ واقعه`,
+    eraClearAutoBtn: "بازگشت به تب قبلی",
+    drawerRelatedPrinciplesTitle: "اصول مرتبط در قانون اساسی",
+    drawerIntellectualRootsTitle: "ریشه‌های فکری در لایه‌های ۱ تا ۴",
+    eventFeaturedBadge: "واقعهٔ کلیدی",
+    statusPrincipleWithEvents: (lbl, n) => `مسیر تبارشناسی اصل «${lbl}» (+ ${n} واقعهٔ تاریخی مرتبط در لایهٔ ۶)`,
     sourcesHeading: "منابع و مآخذ اصلی",
     sourcesCaveat: "این نقشه یک ابزار آموزشی و تحلیلی است. مورخان دربارهٔ وزن نسبی هر جریان فکری اختلاف‌نظر دارند؛ مسیرها نمایانگر پیوندهای علّیِ مطلق نیستند، بلکه خلاصهٔ بهترین برداشت‌های تاریخ‌نگاری معاصرند."
   },
@@ -65,7 +75,9 @@ window.GENEALOGY_LOCALES.fa = {
     { id: 2, key: "l2", numFa: "۲", title: "سنت دینی، انگلیسی و استعماری", shortTitle: "سنت دینی،\nانگلیسی و\nاستعماری", colorVar: "--l2" },
     { id: 3, key: "l3", numFa: "۳", title: "روشنگری اروپا", shortTitle: "روشنگری\nاروپا", colorVar: "--l3" },
     { id: 4, key: "l4", numFa: "۴", title: "بنیان‌گذاران و کنوانسیون", shortTitle: "بنیان‌گذاران\nو کنوانسیون", colorVar: "--l4" },
-    { id: 5, key: "l5", numFa: "۵", title: "متن نهایی", shortTitle: "متن نهایی", colorVar: "--l5" }
+    { id: 5, key: "l5", numFa: "۵", title: "متن نهایی", shortTitle: "متن نهایی", colorVar: "--l5" },
+    { id: 6, key: "l6", numFa: "۶", title: "آزمون‌ها و میراث تاریخی", shortTitle: "آزمون‌ها و
+میراث تاریخی", colorVar: "--l6" }
   ],
 
   nodes: [
@@ -583,18 +595,22 @@ window.GENEALOGY_LOCALES.fa = {
         title: "🏛️ ساختار دولت",
         items: [
           {
+            id: "p-separation",
             label: "تفکیک سه قوه ← مونتسکیو / قوانین ایالتی",
             nodes: ["node-english-bill", "node-montesquieu", "node-colonial-charters", "node-adams", "node-madison", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-checks",
             label: "Checks & Balances ← مدیسون / هیوم / ویترسپون",
             nodes: ["node-hume", "node-scottish", "node-witherspoon", "node-montesquieu", "node-madison", "node-constitution"]
           },
           {
+            id: "p-federalism",
             label: "فدرالیسم ← مصالحهٔ بزرگ + منشورهای استعماری (و نقد مواد کنفدراسیون)",
             nodes: ["node-colonial-charters", "node-vattel", "node-articles", "node-franklin", "node-madison", "node-compromise", "node-constitution"]
           },
           {
+            id: "p-bicameralism",
             label: "دومجلسی‌گرایی ← پلیبیوس / آدامز / مصالحهٔ بزرگ",
             nodes: ["node-rome", "node-paine", "node-adams", "node-madison", "node-compromise", "node-constitution"]
           }
@@ -604,18 +620,22 @@ window.GENEALOGY_LOCALES.fa = {
         title: "⚖️ حاکمیت قانون",
         items: [
           {
+            id: "p-due-process",
             label: "Due Process ← منشور کبیر (بند ۳۹) / کامن‌لا",
             nodes: ["node-magna", "node-commonlaw", "node-colonial-charters", "node-madison", "node-constitution"]
           },
           {
+            id: "p-judicial-review",
             label: "Judicial Review ← کوک / اوتیس ← همیلتون (تثبیت در ۱۸۰۳)",
             nodes: ["node-rome", "node-petition", "node-commonlaw", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-common-law",
             label: "سنت کامن‌لا ← بلکستون / کوک",
             nodes: ["node-magna", "node-petition", "node-commonlaw", "node-madison", "node-hamilton", "node-constitution"]
           },
           {
+            id: "p-natural-rights",
             label: "حقوق طبیعی ← رواقیون / گروتیوس / لاک / سیدنی",
             nodes: ["node-stoics", "node-grotius", "node-locke", "node-sidney", "node-jefferson", "node-mason", "node-constitution"]
           }
@@ -625,22 +645,27 @@ window.GENEALOGY_LOCALES.fa = {
         title: "🗽 منشور حقوق (۱۰ متمم)",
         items: [
           {
+            id: "p-amend1",
             label: "متمم ۱ (بیان/دین) ← جفرسون / لاک / سنت ویلیامز و باپتیست‌ها",
             nodes: ["node-williams", "node-locke", "node-jefferson", "node-madison", "node-constitution"]
           },
           {
+            id: "p-amend2-8",
             label: "متمم ۲ و ۸ ← English Bill of Rights (۱۶۸۹) / میسن",
             nodes: ["node-english-bill", "node-mason", "node-constitution"]
           },
           {
+            id: "p-amend3",
             label: "متمم ۳ ← تجربهٔ استعماری (بدون نظیر انگلیسی)",
             nodes: ["node-colonial-charters", "node-whig", "node-mason", "node-antifed", "node-constitution"]
           },
           {
+            id: "p-amend4-7",
             label: "متمم ۴ تا ۷ (حریم، دادرسی و هیئت منصفه) ← کامن‌لا / بلکستون",
             nodes: ["node-magna", "node-petition", "node-commonlaw", "node-mason", "node-constitution"]
           },
           {
+            id: "p-amend9-10",
             label: "متمم ۹ و ۱۰ (حقوق محفوظ) ← نوآوری ضد-فدرالیستی",
             nodes: ["node-whig", "node-montesquieu", "node-mason", "node-antifed", "node-madison", "node-constitution"]
           }
@@ -650,18 +675,22 @@ window.GENEALOGY_LOCALES.fa = {
         title: "🌐 اصول فلسفی",
         items: [
           {
+            id: "p-popular-sovereignty",
             label: "Popular Sovereignty ← ویلسون / موریس / لاک / پین",
             nodes: ["node-locke", "node-scottish", "node-paine", "node-wilson", "node-morris", "node-constitution"]
           },
           {
+            id: "p-social-contract",
             label: "قرارداد اجتماعی ← میثاق‌های استعماری / لاک",
             nodes: ["node-calvin", "node-colonial-charters", "node-locke", "node-jefferson", "node-constitution"]
           },
           {
+            id: "p-covenant",
             label: "الهیات عهدی ← کتاب مقدس / کالون / ویترسپون",
             nodes: ["node-bible", "node-calvin", "node-colonial-charters", "node-witherspoon", "node-constitution"]
           },
           {
+            id: "p-mixed-republic",
             label: "جمهوری مختلط ← ارسطو / پلیبیوس / آدامز",
             nodes: ["node-athens", "node-rome", "node-montesquieu", "node-adams", "node-madison", "node-constitution"]
           }
@@ -673,17 +702,21 @@ window.GENEALOGY_LOCALES.fa = {
   },
 
   sources: [
-    "Bernard Bailyn, <em>The Ideological Origins of the American Revolution</em> (1967)",
-    "Gordon S. Wood, <em>The Creation of the American Republic, 1776–1787</em> (1969)",
-    "Donald S. Lutz, «The Relative Influence of European Writers on Late Eighteenth-Century American Political Thought», <em>American Political Science Review</em> (1984); و <em>The Origins of American Constitutionalism</em> (1988)",
-    "Jack N. Rakove, <em>Original Meanings: Politics and Ideas in the Making of the Constitution</em> (1996)",
-    "Max Farrand (ed.), <em>The Records of the Federal Convention of 1787</em>",
-    "Peter Laslett (ed.), <em>John Locke: Two Treatises of Government</em> (1960) — دربارهٔ تاریخ نگارش پیش از ۱۶۸۹",
-    "Philip Hamburger, <em>Separation of Church and State</em> (2002) و Edwin S. Gaustad, <em>Liberty of Conscience: Roger Williams in America</em> (1991)",
-    "Pauline Maier, <em>American Scripture: Making the Declaration of Independence</em> (1997) و Garry Wills, <em>Inventing America</em> (1978) — دربارهٔ روشنگری اسکاتلند",
-    "David S. Schwartz &amp; John Mikhail, «The Other Madison Problem», 89 <em>Fordham Law Review</em> 2033 (2021)",
-    "Elisabeth Tooker در برابر Donald Grinde &amp; Bruce Johansen — دربارهٔ مناقشهٔ تأثیر ایروکوا (دهه‌های ۱۹۸۰–۲۰۰۰)",
-    "National Constitution Center — «Forgotten Founders: Gouverneur Morris» و «James Wilson, Popular Sovereignty, and the Electoral College»",
-    "Founders Online (National Archives) — مکاتبات و یادداشت‌های مدیسون، جفرسون، فرانکلین و همتایان؛ از جمله نامهٔ جفرسون به هنری لی (۸ مه ۱۸۲۵)"
+    { text: "Bernard Bailyn, <em>The Ideological Origins of the American Revolution</em> (1967)" },
+    { text: "Gordon S. Wood, <em>The Creation of the American Republic, 1776–1787</em> (1969)" },
+    { text: "Donald S. Lutz, «The Relative Influence of European Writers on Late Eighteenth-Century American Political Thought», <em>American Political Science Review</em> (1984); و <em>The Origins of American Constitutionalism</em> (1988)" },
+    { text: "Jack N. Rakove, <em>Original Meanings: Politics and Ideas in the Making of the Constitution</em> (1996)" },
+    { text: "Max Farrand (ed.), <em>The Records of the Federal Convention of 1787</em>", url: "https://memory.loc.gov/ammem/amlaw/lwfr.html", linkLabel: "کتابخانهٔ کنگره" },
+    { text: "Peter Laslett (ed.), <em>John Locke: Two Treatises of Government</em> (1960) — دربارهٔ تاریخ نگارش پیش از ۱۶۸۹" },
+    { text: "Philip Hamburger, <em>Separation of Church and State</em> (2002) و Edwin S. Gaustad, <em>Liberty of Conscience: Roger Williams in America</em> (1991)" },
+    { text: "Pauline Maier, <em>American Scripture: Making the Declaration of Independence</em> (1997) و Garry Wills, <em>Inventing America</em> (1978)" },
+    { text: "Eric Foner, <em>The Second Founding: How the Civil War and Reconstruction Remade the Constitution</em> (2019) و Akhil Reed Amar, <em>America's Constitution: A Biography</em> (2005)" },
+    { text: "David S. Schwartz &amp; John Mikhail, «The Other Madison Problem», 89 <em>Fordham Law Review</em> 2033 (2021)" },
+    { text: "Elisabeth Tooker در برابر Donald Grinde &amp; Bruce Johansen — دربارهٔ مناقشهٔ تأثیر ایروکوا (دهه‌های ۱۹۸۰–۲۰۰۰)" },
+    { text: "Founders Online (National Archives) — آرشیو کامل مکاتبات و یادداشت‌های مدیسون، جفرسون، واشنگتن، آدامز، همیلتون و فرانکلین", url: "https://founders.archives.gov/", linkLabel: "Founders Online" },
+    { text: "National Constitution Center — قانون اساسی تعاملی و مقالات پژوهشی دربارهٔ بنیان‌گذاران و متمم‌ها", url: "https://constitutioncenter.org/the-constitution", linkLabel: "Constitution Center" },
+    { text: "Constitution Annotated (Library of Congress) — شرح رسمی ماده‌به‌مادهٔ قانون اساسی و آرای دیوان عالی", url: "https://constitution.congress.gov/", linkLabel: "Constitution Annotated" },
+    { text: "Oyez Project (Cornell LII &amp; Chicago-Kent) — آرشیو پرونده‌ها و آرای تاریخی دیوان عالی ایالات متحده", url: "https://www.oyez.org/", linkLabel: "آرشیو Oyez" },
+    { text: "The Avalon Project (Yale Law School) — متون اصلی منشور کبیر، منشورهای استعماری، مقالات فدرالیست و اسناد بنیان‌گذاری", url: "https://avalon.law.yale.edu/", linkLabel: "Avalon Project" }
   ]
 };

@@ -1,4 +1,4 @@
-// ── Bilingual Interactive Engine v5: Bundled Spine + Zero-Overlap Orthogonal Routing + Focus Mode + Off-Screen Pills + Selection Dock ──
+// ── Bilingual Interactive Engine v6: 6 Tiers (37 Roots + 50 Legacy Landmarks), Bundled Spine, Focus Mode, Off-Screen Pills & Collapsible Sources ──
 
 document.addEventListener("DOMContentLoaded", () => {
   const LOCALES = window.GENEALOGY_LOCALES;
@@ -25,11 +25,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusBanner = document.getElementById("statusBanner");
   const statusText = document.getElementById("statusText");
   const resetViewBtn = document.getElementById("resetViewBtn");
+
+  // Collapsible Sources DOM
+  const sourcesAccordion = document.getElementById("sourcesAccordion");
+  const sourcesToggleBtn = document.getElementById("sourcesToggleBtn");
   const sourcesHeading = document.getElementById("sourcesHeading");
+  const sourcesCountPill = document.getElementById("sourcesCountPill");
+  const sourcesToggleHint = document.getElementById("sourcesToggleHint");
+  const sourcesPanel = document.getElementById("sourcesPanel");
   const sourcesList = document.getElementById("sourcesList");
   const sourcesCaveat = document.getElementById("sourcesCaveat");
 
-  // Off-Screen Edge Indicator Bars (Feature 2)
+  // Off-Screen Edge Indicator Bars
   const offscreenTopBar = document.getElementById("offscreenTopBar");
   const offscreenTopLabel = document.getElementById("offscreenTopLabel");
   const offscreenTopChips = document.getElementById("offscreenTopChips");
@@ -37,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const offscreenBottomLabel = document.getElementById("offscreenBottomLabel");
   const offscreenBottomChips = document.getElementById("offscreenBottomChips");
 
-  // Floating Selection Dock (Feature 3)
+  // Floating Selection Dock
   const selectionDock = document.getElementById("selectionDock");
   const dockTargetBtn = document.getElementById("dockTargetBtn");
   const dockColorDot = document.getElementById("dockColorDot");
@@ -62,19 +69,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const drawerNoteText = document.getElementById("drawerNoteText");
   const drawerTraceLabel = document.getElementById("drawerTraceLabel");
   const drawerTraceSwitch = document.getElementById("drawerTraceSwitch");
+  const drawerPrinciplesSection = document.getElementById("drawerPrinciplesSection");
+  const drawerPrinciplesHeading = document.getElementById("drawerPrinciplesHeading");
+  const principlesCount = document.getElementById("principlesCount");
+  const drawerPrincipleChips = document.getElementById("drawerPrincipleChips");
   const drawerIncomingHeading = document.getElementById("drawerIncomingHeading");
   const drawerOutgoingHeading = document.getElementById("drawerOutgoingHeading");
   const drawerIncomingList = document.getElementById("drawerIncomingList");
   const drawerOutgoingList = document.getElementById("drawerOutgoingList");
   const incomingCount = document.getElementById("incomingCount");
   const outgoingCount = document.getElementById("outgoingCount");
+  const drawerRootsSection = document.getElementById("drawerRootsSection");
+  const drawerRootsHeading = document.getElementById("drawerRootsHeading");
+  const rootsCount = document.getElementById("rootsCount");
+  const drawerRootChips = document.getElementById("drawerRootChips");
 
   const LEVEL_COLORS = {
     1: "#f59e0b",
     2: "#10b981",
     3: "#3b82f6",
     4: "#a855f7",
-    5: "#f43f5e"
+    5: "#f43f5e",
+    6: "#06b6d4"
   };
 
   // ── Normalization & Formatting ──
@@ -99,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(num);
   }
 
-  // Cross-language search index
+  // Cross-language search index across ALL 87 nodes (37 core + 50 legacy events)
   const combinedSearchIndex = new Map();
   ["fa", "en"].forEach((code) => {
     const D = LOCALES[code];
@@ -114,6 +130,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ...D.constitution.sections.flatMap((s) => [s.title, ...s.items.map((i) => i.label)])
     ].join(" "));
     combinedSearchIndex.set(D.constitution.id, (combinedSearchIndex.get(D.constitution.id) || "") + " " + cChunk);
+
+    (D.events || []).forEach((ev) => {
+      const eChunk = normalizeText([ev.title, ev.subtitle, ev.year, ev.summary, ev.body, ev.noteTitle, ev.note, ev.edgeReason].join(" "));
+      combinedSearchIndex.set(ev.id, (combinedSearchIndex.get(ev.id) || "") + " " + eChunk);
+    });
   });
 
   function detectInitialLang() {
@@ -130,22 +151,27 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Application State ──
   const state = {
     lang: detectInitialLang(),
-    selectedId: null,       // Click-locked card (Select / Deselect)
-    hoveredId: null,        // Live hover preview (ignored when selectedId is locked)
-    traceMode: "direct",    // "direct" | "lineage"
-    focusMode: false,       // Feature 1: hide unrelated cards to view whole chain in 1 frame
-    legendFilter: "all",    // "all" | "l1".."l5" | "debated"
+    selectedId: null,         // Click-locked card (Tiers 1–4 or Tier 6)
+    hoveredId: null,          // Hover preview
+    traceMode: "direct",      // "direct" | "lineage"
+    focusMode: false,         // Hide unrelated cards
+    legendFilter: "all",      // "all" | "l1".."l6" | "debated"
+    activeEraTab: "featured", // "featured" | "era1" | "era2" | "era3" | "era4" | "all"
     searchQuery: "",
     activePrincipleKey: null, // { secIdx, itemIdx }
-    drawerNodeId: null      // Currently open drawer card (non-blocking on desktop)
+    drawerNodeId: null,
+    sourcesOpen: false
   };
 
   let DATA = LOCALES[state.lang];
+  let allEdges = [];          // Core 86 edges + 50 Constitution->Event edges = 136 edges
   let nodeMap = new Map();
   let levelMap = new Map();
+  let principleMap = new Map(); // principleId -> { secIdx, itemIdx, item }
+  let principleToEvents = new Map(); // principleId -> [eventId...]
   let incomingMap = new Map();
   let outgoingMap = new Map();
-  let activeEdgeRegistry = new Map(); // idx -> { edge, pathEl }
+  let activeEdgeRegistry = new Map();
 
   function rebuildLocaleStructures() {
     DATA = LOCALES[state.lang];
@@ -162,8 +188,29 @@ document.addEventListener("DOMContentLoaded", () => {
       note: DATA.constitution.majorNote
     });
 
+    (DATA.events || []).forEach((ev) => {
+      nodeMap.set(ev.id, { ...ev, isEvent: true });
+    });
+
     levelMap = new Map();
     DATA.levels.forEach((l) => levelMap.set(l.id, l));
+
+    principleMap = new Map();
+    principleToEvents = new Map();
+    DATA.constitution.sections.forEach((sec, secIdx) => {
+      sec.items.forEach((item, itemIdx) => {
+        if (item.id) {
+          principleMap.set(item.id, { secIdx, itemIdx, item });
+          principleToEvents.set(item.id, []);
+        }
+      });
+    });
+
+    (DATA.events || []).forEach((ev) => {
+      (ev.principles || []).forEach((pid) => {
+        if (principleToEvents.has(pid)) principleToEvents.get(pid).push(ev.id);
+      });
+    });
 
     incomingMap = new Map();
     outgoingMap = new Map();
@@ -172,7 +219,16 @@ document.addEventListener("DOMContentLoaded", () => {
       outgoingMap.set(id, []);
     });
 
-    DATA.edges.forEach((edge, idx) => {
+    allEdges = [
+      ...DATA.edges.map((e) => ({ ...e })),
+      ...(DATA.events || []).map((ev) => ({
+        from: DATA.constitution.id,
+        to: ev.id,
+        reason: ev.edgeReason
+      }))
+    ];
+
+    allEdges.forEach((edge, idx) => {
       edge.idx = idx;
       const fromNode = nodeMap.get(edge.from);
       edge.fromLevel = fromNode ? fromNode.level : 1;
@@ -183,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ── 1. Render Chrome & Cards ──
+  // ── 1. Render Chrome, Collapsible Sources & Tree ──
   function renderChrome() {
     const ui = DATA.ui;
     document.documentElement.lang = DATA.meta.lang;
@@ -209,18 +265,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     drawerClose.setAttribute("aria-label", ui.drawerCloseAria);
     drawerTraceLabel.textContent = ui.drawerTraceLabel;
+    drawerPrinciplesHeading.textContent = ui.drawerRelatedPrinciplesTitle;
+    drawerRootsHeading.textContent = ui.drawerIntellectualRootsTitle;
     drawerIncomingHeading.textContent = ui.drawerIncomingTitle;
     drawerOutgoingHeading.textContent = ui.drawerOutgoingTitle;
 
+    // Collapsible Sources Chrome
     sourcesHeading.textContent = ui.sourcesHeading;
+    sourcesCountPill.textContent = ui.sourcesCountLabel(formatNumber(DATA.sources.length));
     sourcesCaveat.textContent = ui.sourcesCaveat;
+    syncSourcesAccordion();
 
-    const dotClasses = ["ancient", "religious", "enlighten", "founder", "final"];
+    // Interactive Legend Bar (Tiers 1..6 + Debated)
+    const dotClasses = ["ancient", "religious", "enlighten", "founder", "final", "legacy"];
     const legendItems = [
       { filter: "all", dot: "all-line", label: ui.filterAll },
       ...DATA.levels.map((lvl, idx) => ({
         filter: lvl.key,
-        dot: dotClasses[idx],
+        dot: dotClasses[idx] || "legacy",
         label: lvl.title
       })),
       { filter: "debated", dot: "debated-line", label: ui.filterDebated }
@@ -244,6 +306,14 @@ document.addEventListener("DOMContentLoaded", () => {
     syncControlButtons();
   }
 
+  function syncSourcesAccordion() {
+    const ui = DATA.ui;
+    sourcesAccordion.classList.toggle("open", state.sourcesOpen);
+    sourcesToggleBtn.setAttribute("aria-expanded", state.sourcesOpen ? "true" : "false");
+    sourcesPanel.hidden = !state.sourcesOpen;
+    sourcesToggleHint.textContent = state.sourcesOpen ? ui.sourcesToggleHintOpen : ui.sourcesToggleHintClosed;
+  }
+
   function renderTree() {
     treeContainer.innerHTML = "";
 
@@ -258,22 +328,35 @@ document.addEventListener("DOMContentLoaded", () => {
       marker.innerHTML = `<span>${lvl.numFa}</span>${lvl.shortTitle}`;
       section.appendChild(marker);
 
-      const row = document.createElement("div");
-      row.className = "nodes-row";
-
       if (lvl.id < 5) {
+        const row = document.createElement("div");
+        row.className = "nodes-row";
         DATA.nodes
           .filter((n) => n.level === lvl.id)
           .forEach((node) => row.appendChild(createNodeCard(node)));
-      } else {
+        section.appendChild(row);
+      } else if (lvl.id === 5) {
+        const row = document.createElement("div");
+        row.className = "nodes-row";
         row.appendChild(createConstitutionCard());
+        section.appendChild(row);
+      } else if (lvl.id === 6) {
+        section.appendChild(createTier6Container());
       }
 
-      section.appendChild(row);
       treeContainer.appendChild(section);
     });
 
-    sourcesList.innerHTML = DATA.sources.map((s) => `<li>${s}</li>`).join("");
+    // Render clickable scholarly sources
+    sourcesList.innerHTML = DATA.sources
+      .map((s) => {
+        if (typeof s === "string") return `<li>${s}</li>`;
+        const linkHtml = s.url
+          ? `<a class="source-link" href="${s.url}" target="_blank" rel="noopener noreferrer">${s.linkLabel || "Link"} ↗</a>`
+          : "";
+        return `<li>${s.text}${linkHtml}</li>`;
+      })
+      .join("");
   }
 
   function createNodeCard(node) {
@@ -289,15 +372,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const inCnt = (incomingMap.get(node.id) || []).length;
     const outCnt = (outgoingMap.get(node.id) || []).length;
 
-    const badgesHtml = (node.badges || [])
+    const badgesList = [...(node.badges || [])];
+    if (node.isEvent && node.featured) badgesList.push("featured");
+
+    const badgesHtml = badgesList
       .map((b) => {
         if (b === "new") return `<span class="node-badge new">${ui.badgeNew}</span>`;
         if (b === "debated") return `<span class="node-badge debated">${ui.badgeDebated}</span>`;
+        if (b === "featured") return `<span class="node-badge featured">★ ${ui.eventFeaturedBadge}</span>`;
         return "";
       })
       .join("");
 
     const detailsLabel = node.note ? `🔎 ${ui.cardDetailsBtn}` : ui.cardDetailsBtn;
+    const countText = node.isEvent
+      ? `${formatNumber((node.roots || []).length)}↑`
+      : `${formatNumber(inCnt)}↑ ${formatNumber(outCnt)}↓`;
 
     el.innerHTML = `
       <div class="node-header">
@@ -310,18 +400,16 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
       <div class="node-meta-strip">
         <button type="button" class="card-details-btn${node.note ? " has-note" : ""}" aria-label="${ui.cardDetailsAria} ${node.title}">${detailsLabel}</button>
-        <span class="conn-count" title="${ui.connTitle}">${formatNumber(inCnt)}↑ ${formatNumber(outCnt)}↓</span>
+        <span class="conn-count" title="${ui.connTitle}">${countText}</span>
       </div>
       <div class="node-year">${node.year}</div>
     `;
 
-    // Quick details button: selects card + opens non-blocking drawer
     el.querySelector(".card-details-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       selectNode(node.id, { toggleIfSame: false, openDrawerPanel: true });
     });
 
-    // Hover preview ONLY when no card/principle/filter/search is locked
     el.addEventListener("mouseenter", () => {
       if (state.selectedId || state.searchQuery || state.activePrincipleKey || state.legendFilter !== "all") return;
       state.hoveredId = node.id;
@@ -335,7 +423,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Click card body: clean Select / Deselect with FREE scrolling (no forced drawer blocking the view!)
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       selectNode(node.id, { toggleIfSame: true, openDrawerPanel: false });
@@ -366,14 +453,16 @@ document.addEventListener("DOMContentLoaded", () => {
           <h4>${sec.title}</h4>
           <ul>
             ${sec.items
-              .map(
-                (item, iIdx) => `
+              .map((item, iIdx) => {
+                const evCount = item.id ? (principleToEvents.get(item.id) || []).length : 0;
+                const badgeHtml = evCount > 0 ? `<span class="principle-event-badge">${formatNumber(evCount)}↓</span>` : "";
+                return `
                 <li>
-                  <button type="button" class="principle-btn" data-sec="${sIdx}" data-item="${iIdx}">
-                    ${item.label}
+                  <button type="button" class="principle-btn" data-sec="${sIdx}" data-item="${iIdx}" data-pid="${item.id || ""}">
+                    ${item.label}${badgeHtml}
                   </button>
-                </li>`
-              )
+                </li>`;
+              })
               .join("")}
           </ul>
         </div>`
@@ -426,10 +515,157 @@ document.addEventListener("DOMContentLoaded", () => {
     return el;
   }
 
-  // ── 2. Graph Traversal (Direct vs Full Lineage BFS) ──
+  // Tier 6 Container: Era Tabs + Dynamic Event Cards Row
+  function createTier6Container() {
+    const ui = DATA.ui;
+    const container = document.createElement("div");
+    container.className = "tier6-content";
+
+    const header = document.createElement("div");
+    header.className = "era-header-block";
+
+    const sub = document.createElement("p");
+    sub.className = "era-subtitle";
+    sub.textContent = ui.eraSectionSubtitle;
+    header.appendChild(sub);
+
+    const tabsBar = document.createElement("div");
+    tabsBar.className = "era-tabs-bar";
+    tabsBar.id = "eraTabsBar";
+    tabsBar.setAttribute("role", "tablist");
+
+    (DATA.eventEras || []).forEach((era) => {
+      const cnt = countEventsInEra(era.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `era-tab-btn${state.activeEraTab === era.id ? " active" : ""}`;
+      btn.dataset.era = era.id;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", state.activeEraTab === era.id ? "true" : "false");
+      btn.innerHTML = `<span>${era.label}</span><span class="era-tab-count">${formatNumber(cnt)}</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.activeEraTab = era.id;
+        // If a Tier 6 event was selected that isn't in the newly clicked tab, clear selection cleanly
+        if (state.selectedId && nodeMap.get(state.selectedId)?.isEvent) {
+          const ev = nodeMap.get(state.selectedId);
+          if (!eventBelongsToTab(ev, era.id)) {
+            state.selectedId = null;
+            state.focusMode = false;
+            closeDrawer();
+          }
+        }
+        renderTier6EventsRow();
+        updateEverything();
+      });
+      tabsBar.appendChild(btn);
+    });
+    header.appendChild(tabsBar);
+
+    const autoBanner = document.createElement("div");
+    autoBanner.className = "era-auto-banner";
+    autoBanner.id = "eraAutoBanner";
+    autoBanner.hidden = true;
+    header.appendChild(autoBanner);
+
+    container.appendChild(header);
+
+    const eventsRow = document.createElement("div");
+    eventsRow.className = "nodes-row";
+    eventsRow.id = "tier6EventsRow";
+    container.appendChild(eventsRow);
+
+    return container;
+  }
+
+  function countEventsInEra(eraId) {
+    const evs = DATA.events || [];
+    if (eraId === "all") return evs.length;
+    if (eraId === "featured") return evs.filter((e) => e.featured).length;
+    return evs.filter((e) => e.era === eraId).length;
+  }
+
+  function eventBelongsToTab(ev, tabId) {
+    if (tabId === "all") return true;
+    if (tabId === "featured") return Boolean(ev.featured);
+    return ev.era === tabId;
+  }
+
+  // Decide which Tier 6 events should be mounted in DOM right now
+  // - In Search or Active Principle mode: automatically reveal ALL matching events across all 50!
+  // - Otherwise: show events in the user's active Era Tab (plus the currently selected event if any)
+  function getDisplayedTier6Events() {
+    const allEvs = DATA.events || [];
+    const autoBanner = document.getElementById("eraAutoBanner");
+
+    if (state.searchQuery) {
+      const q = normalizeText(state.searchQuery);
+      const hits = allEvs.filter((ev) => (combinedSearchIndex.get(ev.id) || "").includes(q));
+      if (autoBanner) {
+        autoBanner.textContent = DATA.ui.eraAutoFilterNote(formatNumber(hits.length));
+        autoBanner.hidden = hits.length === 0;
+      }
+      return { events: hits, isAutoFiltered: true };
+    }
+
+    if (state.activePrincipleKey) {
+      const { secIdx, itemIdx } = state.activePrincipleKey;
+      const item = DATA.constitution.sections[secIdx]?.items[itemIdx];
+      if (item && item.id) {
+        const linkedIds = new Set(principleToEvents.get(item.id) || []);
+        const hits = allEvs.filter((ev) => linkedIds.has(ev.id));
+        if (autoBanner) {
+          autoBanner.textContent = DATA.ui.eraAutoFilterNote(formatNumber(hits.length));
+          autoBanner.hidden = hits.length === 0;
+        }
+        return { events: hits, isAutoFiltered: true };
+      }
+    }
+
+    if (autoBanner) autoBanner.hidden = true;
+    const filtered = allEvs.filter((ev) => eventBelongsToTab(ev, state.activeEraTab) || ev.id === state.selectedId);
+    return { events: filtered, isAutoFiltered: false };
+  }
+
+  let lastTier6Key = "";
+  function renderTier6EventsRow(force = false) {
+    const row = document.getElementById("tier6EventsRow");
+    const tabsBar = document.getElementById("eraTabsBar");
+    if (!row) return;
+
+    const { events, isAutoFiltered } = getDisplayedTier6Events();
+    const renderKey = `${state.lang}|${isAutoFiltered}|${events.map((e) => e.id).join(",")}`;
+
+    if (tabsBar) {
+      tabsBar.querySelectorAll(".era-tab-btn").forEach((btn) => {
+        const active = !isAutoFiltered && btn.dataset.era === state.activeEraTab;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    if (!force && renderKey === lastTier6Key) return;
+    lastTier6Key = renderKey;
+
+    row.innerHTML = "";
+    events.forEach((ev) => {
+      row.appendChild(createNodeCard({ ...ev, isEvent: true }));
+    });
+  }
+
+  // ── 2. Graph Traversal (Curated Smart Lineage for Tier 6 Events + BFS for Tiers 1–4) ──
   function computeDirect(id) {
+    const node = nodeMap.get(id);
     const nodes = new Map([[id, 0]]);
     const edgeDists = new Map();
+
+    if (node && node.isEvent) {
+      // Direct view for a Tier 6 event: Constitution -> Event (+ matching principles glow!)
+      nodes.set(DATA.constitution.id, 1);
+      (incomingMap.get(id) || []).forEach((e) => edgeDists.set(e.idx, 1));
+      return { nodes, edgeDists, linkedPrinciples: new Set(node.principles || []) };
+    }
+
     (incomingMap.get(id) || []).forEach((e) => {
       nodes.set(e.from, 1);
       edgeDists.set(e.idx, 1);
@@ -438,13 +674,36 @@ document.addEventListener("DOMContentLoaded", () => {
       nodes.set(e.to, 1);
       edgeDists.set(e.idx, 1);
     });
-    return { nodes, edgeDists };
+    return { nodes, edgeDists, linkedPrinciples: new Set() };
   }
 
   function computeFullLineage(id) {
+    const node = nodeMap.get(id);
     const nodes = new Map([[id, 0]]);
     const edgeDists = new Map();
 
+    // Curated intellectual lineage for Tier 6 events (avoids flooding all 37 nodes via node-constitution!)
+    if (node && node.isEvent) {
+      const rootSet = new Set(node.roots || []);
+      const allowed = new Set([id, DATA.constitution.id, ...rootSet]);
+      nodes.set(DATA.constitution.id, 1);
+      rootSet.forEach((rid) => {
+        const rNode = nodeMap.get(rid);
+        nodes.set(rid, rNode && rNode.level === 4 ? 1 : 2);
+      });
+
+      allEdges.forEach((e) => {
+        if (e.to === id && e.from === DATA.constitution.id) {
+          edgeDists.set(e.idx, 1);
+        } else if (allowed.has(e.from) && allowed.has(e.to) && e.to !== id) {
+          edgeDists.set(e.idx, e.to === DATA.constitution.id ? 1 : 2);
+        }
+      });
+
+      return { nodes, edgeDists, linkedPrinciples: new Set(node.principles || []) };
+    }
+
+    // Standard Upstream + Downstream BFS for Tiers 1–4 (stops downstream at Constitution so all 50 events aren't flooded blindly)
     const upQueue = [[id, 0]];
     const upVisited = new Set([id]);
     while (upQueue.length) {
@@ -463,6 +722,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const downVisited = new Set([id]);
     while (downQueue.length) {
       const [curr, dist] = downQueue.shift();
+      // Do not expand past Constitution into all 50 Tier 6 events automatically; instead include only Tier 6 events that explicitly cite `id` in `roots`!
+      if (curr === DATA.constitution.id) continue;
       for (const e of outgoingMap.get(curr) || []) {
         edgeDists.set(e.idx, Math.min(edgeDists.get(e.idx) ?? 99, dist + 1));
         if (!downVisited.has(e.to)) {
@@ -473,10 +734,22 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    return { nodes, edgeDists };
+    // Also light up visible Tier 6 events that explicitly trace back to this Tier 1–4 node!
+    if (nodes.has(DATA.constitution.id)) {
+      (DATA.events || []).forEach((ev) => {
+        if ((ev.roots || []).includes(id)) {
+          const el = document.getElementById(ev.id);
+          if (el) {
+            nodes.set(ev.id, 2);
+            (incomingMap.get(ev.id) || []).forEach((e) => edgeDists.set(e.idx, 2));
+          }
+        }
+      });
+    }
+
+    return { nodes, edgeDists, linkedPrinciples: new Set() };
   }
 
-  // Resolve the current logical highlight state (which nodes & edges are active)
   function computeHighlightModel() {
     const ui = DATA.ui;
 
@@ -491,31 +764,41 @@ document.addEventListener("DOMContentLoaded", () => {
         mode: "search",
         activeNodes: matched,
         activeEdges: new Map(),
+        linkedPrinciples: new Set(),
         dimSpine: true,
         allowFocus: false,
         bannerMsg: ui.statusSearch(state.searchQuery, formatNumber(matched.size))
       };
     }
 
-    // 2. Active Constitutional Principle
+    // 2. Active Constitutional Principle (Upstream Tiers 1–4 + Constitution + Downstream matching Tier 6 Events!)
     if (state.activePrincipleKey) {
       const { secIdx, itemIdx } = state.activePrincipleKey;
       const item = DATA.constitution.sections[secIdx]?.items[itemIdx];
       if (item) {
         const pNodes = new Map();
         item.nodes.forEach((id) => pNodes.set(id, id === DATA.constitution.id ? 0 : 1));
+        const linkedEvIds = item.id ? (principleToEvents.get(item.id) || []) : [];
+        linkedEvIds.forEach((evId) => pNodes.set(evId, 1));
+
         const pEdges = new Map();
-        DATA.edges.forEach((e) => {
+        allEdges.forEach((e) => {
           if (pNodes.has(e.from) && pNodes.has(e.to)) pEdges.set(e.idx, 1);
         });
+
+        const msg = linkedEvIds.length > 0
+          ? ui.statusPrincipleWithEvents(item.label, formatNumber(linkedEvIds.length))
+          : ui.statusPrinciple(item.label);
+
         return {
           mode: "principle",
           principleLabel: item.label,
           activeNodes: pNodes,
           activeEdges: pEdges,
+          linkedPrinciples: new Set(item.id ? [item.id] : []),
           dimSpine: true,
           allowFocus: true,
-          bannerMsg: ui.statusPrinciple(item.label)
+          bannerMsg: msg
         };
       }
     }
@@ -531,6 +814,7 @@ document.addEventListener("DOMContentLoaded", () => {
         focusId,
         activeNodes: graph.nodes,
         activeEdges: graph.edgeDists,
+        linkedPrinciples: graph.linkedPrinciples,
         dimSpine: true,
         allowFocus: Boolean(state.selectedId),
         bannerMsg: state.selectedId ? ui.statusPinned(title, modeLabel) : ""
@@ -544,7 +828,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dNodes = new Map();
         const dEdges = new Map();
         DATA.nodes.forEach((n) => { if (n.debated) dNodes.set(n.id, 0); });
-        DATA.edges.forEach((e) => {
+        allEdges.forEach((e) => {
           if (e.type === "debated") {
             dNodes.set(e.from, 1);
             dNodes.set(e.to, 1);
@@ -555,6 +839,7 @@ document.addEventListener("DOMContentLoaded", () => {
           mode: "filter",
           activeNodes: dNodes,
           activeEdges: dEdges,
+          linkedPrinciples: new Set(),
           dimSpine: true,
           allowFocus: false,
           bannerMsg: ui.statusDebated
@@ -566,10 +851,16 @@ document.addEventListener("DOMContentLoaded", () => {
         nodeMap.forEach((n, id) => {
           if (n.level === levelNum) lNodes.set(id, 0);
         });
-        DATA.edges.forEach((e) => {
+        if (levelNum === 6) {
+          lNodes.set(DATA.constitution.id, 1);
+        }
+        allEdges.forEach((e) => {
           const fromLvl = nodeMap.get(e.from)?.level;
           const toLvl = nodeMap.get(e.to)?.level;
-          if (fromLvl === levelNum || (levelNum === 5 && toLvl === 5)) {
+          const match =
+            (levelNum < 6 && (fromLvl === levelNum || (levelNum === 5 && toLvl === 5))) ||
+            (levelNum === 6 && toLvl === 6);
+          if (match) {
             lEdges.set(e.idx, 1);
             if (!lNodes.has(e.from)) lNodes.set(e.from, 1);
             if (!lNodes.has(e.to)) lNodes.set(e.to, 1);
@@ -580,6 +871,7 @@ document.addEventListener("DOMContentLoaded", () => {
           mode: "filter",
           activeNodes: lNodes,
           activeEdges: lEdges,
+          linkedPrinciples: new Set(),
           dimSpine: true,
           allowFocus: false,
           bannerMsg: ui.statusLevel(lvlObj.numFa, lvlObj.title)
@@ -587,11 +879,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // 5. Calm Resting State (Bundled Spine only!)
+    // 5. Calm Resting State
     return {
       mode: "idle",
       activeNodes: null,
       activeEdges: new Map(),
+      linkedPrinciples: new Set(),
       dimSpine: false,
       allowFocus: false,
       bannerMsg: ""
@@ -614,17 +907,12 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Convert orthogonal waypoints into crisp SVG path with rounded corners
   function buildRoundedOrthogonalPath(rawPts, cornerRadius = 8) {
-    // Remove duplicate/near-duplicate consecutive points
     const pts = [];
     for (const p of rawPts) {
       const prev = pts[pts.length - 1];
-      if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 0.8) {
-        pts.push(p);
-      }
+      if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 0.8) pts.push(p);
     }
-    // Remove collinear middle points
     const clean = [];
     for (let i = 0; i < pts.length; i++) {
       const prev = clean[clean.length - 1];
@@ -656,7 +944,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const ay = p1.y + (v1y / len1) * r;
       const bx = p1.x + (v2x / len2) * r;
       const by = p1.y + (v2y / len2) * r;
-
       d += ` L ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
     }
     const last = clean[clean.length - 1];
@@ -666,22 +953,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      el.setAttribute(k, v);
-    }
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
     return el;
   }
 
-  let currentModel = computeHighlightModel();
+  let currentModel = null;
 
   function drawGraph(model) {
     svg.innerHTML = "";
     activeEdgeRegistry.clear();
+    if (!model) return;
 
     const wWidth = treeWrapper.clientWidth;
     if (wWidth < 50) return;
 
-    // 1. Collect all visible card rects and group into visual rows
     const rects = new Map();
     const visibleCards = [];
     nodeMap.forEach((node, id) => {
@@ -719,11 +1004,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const cardRowIndex = new Map();
-    rows.forEach((row) => {
-      row.cards.forEach((c) => cardRowIndex.set(c.id, row.index));
-    });
+    rows.forEach((row) => row.cards.forEach((c) => cardRowIndex.set(c.id, row.index)));
 
-    // Horizontal corridors: corridor[0] above row 0; corridor[i] between row i-1 and row i; corridor[rows.length] below last row
+    // Find Era Header rect so the spine between Tier 5 (Constitution) and Tier 6 stays cleanly below the Era Tabs!
+    const eraHeaderEl = document.querySelector(".era-header-block");
+    const eraHeaderRect = (eraHeaderEl && eraHeaderEl.offsetParent !== null) ? getRectRelative(eraHeaderEl) : null;
+
     const corridors = [];
     corridors.push({
       y: Math.max(8, rows[0].top - 22),
@@ -731,12 +1017,16 @@ document.addEventListener("DOMContentLoaded", () => {
       maxY: rows[0].top - 8
     });
     for (let i = 1; i < rows.length; i++) {
-      const topGap = rows[i - 1].bottom;
+      let topGap = rows[i - 1].bottom;
       const botGap = rows[i].top;
+      // If Era Header sits between Tier 5 and Tier 6 row 0, place the horizontal corridor cleanly BELOW the Era Tabs!
+      if (eraHeaderRect && rows[i - 1].level === 5 && rows[i].level === 6 && eraHeaderRect.bottom < botGap - 6) {
+        topGap = eraHeaderRect.bottom;
+      }
       corridors.push({
         y: (topGap + botGap) / 2,
-        minY: topGap + 8,
-        maxY: botGap - 8
+        minY: topGap + 5,
+        maxY: botGap - 5
       });
     }
     const lastR = rows[rows.length - 1];
@@ -746,17 +1036,20 @@ document.addEventListener("DOMContentLoaded", () => {
       maxY: lastR.bottom + 36
     });
 
-    // 2. Draw Plan 2 Minimal Bundled Spine Layer (Clean resting skeleton, ZERO card crossings!)
+    // 2. Plan 2 Bundled Spine Layer
     const spineGroup = svgEl("g", { class: `spine-layer${model.dimSpine ? " dimmed" : ""}` });
 
     for (let r = 0; r < rows.length - 1; r++) {
       const upperRow = rows[r];
       const lowerRow = rows[r + 1];
       const corrY = corridors[r + 1].y;
-      const lvl = Math.min(4, upperRow.level);
+      const lvl = Math.min(6, upperRow.level);
 
       const upperXs = [];
       const lowerXs = [];
+
+      // Skip spine between two sub-rows of Tier 6 (events don't connect to each other; they all descend from Constitution!)
+      if (upperRow.level === 6 && lowerRow.level === 6) continue;
 
       upperRow.cards.forEach((c) => {
         const hasOut = (outgoingMap.get(c.id) || []).some((e) => rects.has(e.to));
@@ -768,9 +1061,30 @@ document.addEventListener("DOMContentLoaded", () => {
         if (hasIn) lowerXs.push({ x: c.rect.cx, y: c.rect.top });
       });
 
+      // For Tier 5 -> Tier 6 (which has the era tabs bar in between), draw a neat rail below tabs and connect Tier 6 first row stems cleanly without cutting through tabs text
+      if (upperRow.level === 5 && lowerRow.level === 6 && lowerXs.length > 0) {
+        const xMin = Math.min(...lowerXs.map((p) => p.x));
+        const xMax = Math.max(...lowerXs.map((p) => p.x));
+        if (xMax > xMin + 2) {
+          spineGroup.appendChild(svgEl("line", {
+            x1: xMin.toFixed(1), y1: corrY.toFixed(1), x2: xMax.toFixed(1), y2: corrY.toFixed(1),
+            class: "spine-rail spine-l5"
+          }));
+        }
+        lowerXs.forEach((p) => {
+          spineGroup.appendChild(svgEl("line", {
+            x1: p.x.toFixed(1), y1: corrY.toFixed(1), x2: p.x.toFixed(1), y2: p.y.toFixed(1),
+            class: "spine-stem spine-l5"
+          }));
+          spineGroup.appendChild(svgEl("circle", {
+            cx: p.x.toFixed(1), cy: corrY.toFixed(1), r: "1.9", class: "spine-dot spine-dot-l5"
+          }));
+        });
+        continue;
+      }
+
       const allXs = [...upperXs.map((p) => p.x), ...lowerXs.map((p) => p.x)];
       if (allXs.length < 2) {
-        // Still connect a single vertical link cleanly if 1-to-1
         if (upperXs.length === 1 && lowerXs.length === 1) {
           const p1 = upperXs[0];
           const p2 = lowerXs[0];
@@ -788,81 +1102,50 @@ document.addEventListener("DOMContentLoaded", () => {
       const xMin = Math.min(...allXs);
       const xMax = Math.max(...allXs);
 
-      // Single crisp horizontal spine rail
-      spineGroup.appendChild(
-        svgEl("line", {
-          x1: xMin.toFixed(1),
-          y1: corrY.toFixed(1),
-          x2: xMax.toFixed(1),
-          y2: corrY.toFixed(1),
-          class: `spine-rail spine-l${lvl}`
-        })
-      );
+      spineGroup.appendChild(svgEl("line", {
+        x1: xMin.toFixed(1), y1: corrY.toFixed(1), x2: xMax.toFixed(1), y2: corrY.toFixed(1),
+        class: `spine-rail spine-l${lvl}`
+      }));
 
-      // Short vertical stems from upper row down to rail
       upperXs.forEach((p) => {
-        spineGroup.appendChild(
-          svgEl("line", {
-            x1: p.x.toFixed(1),
-            y1: p.y.toFixed(1),
-            x2: p.x.toFixed(1),
-            y2: corrY.toFixed(1),
-            class: `spine-stem spine-l${lvl}`
-          })
-        );
-        spineGroup.appendChild(
-          svgEl("circle", {
-            cx: p.x.toFixed(1),
-            cy: corrY.toFixed(1),
-            r: "1.9",
-            class: `spine-dot spine-dot-l${lvl}`
-          })
-        );
+        spineGroup.appendChild(svgEl("line", {
+          x1: p.x.toFixed(1), y1: p.y.toFixed(1), x2: p.x.toFixed(1), y2: corrY.toFixed(1),
+          class: `spine-stem spine-l${lvl}`
+        }));
+        spineGroup.appendChild(svgEl("circle", {
+          cx: p.x.toFixed(1), cy: corrY.toFixed(1), r: "1.9", class: `spine-dot spine-dot-l${lvl}`
+        }));
       });
 
-      // Short vertical stems from rail down to lower row
       lowerXs.forEach((p) => {
-        spineGroup.appendChild(
-          svgEl("line", {
-            x1: p.x.toFixed(1),
-            y1: corrY.toFixed(1),
-            x2: p.x.toFixed(1),
-            y2: p.y.toFixed(1),
-            class: `spine-stem spine-l${lvl}`
-          })
-        );
-        spineGroup.appendChild(
-          svgEl("circle", {
-            cx: p.x.toFixed(1),
-            cy: corrY.toFixed(1),
-            r: "1.9",
-            class: `spine-dot spine-dot-l${lvl}`
-          })
-        );
+        spineGroup.appendChild(svgEl("line", {
+          x1: p.x.toFixed(1), y1: corrY.toFixed(1), x2: p.x.toFixed(1), y2: p.y.toFixed(1),
+          class: `spine-stem spine-l${lvl}`
+        }));
+        spineGroup.appendChild(svgEl("circle", {
+          cx: p.x.toFixed(1), cy: corrY.toFixed(1), r: "1.9", class: `spine-dot spine-dot-l${lvl}`
+        }));
       });
     }
 
     svg.appendChild(spineGroup);
 
-    // 3. Draw Active Orthogonal Routed Paths (when any card/principle/filter is active)
+    // 3. Active Zero-Overlap Orthogonal Routed Paths
     if (!model.activeEdges || model.activeEdges.size === 0) return;
 
     const activeEdgesList = [];
     model.activeEdges.forEach((dist, edgeIdx) => {
-      const edge = DATA.edges[edgeIdx];
+      const edge = allEdges[edgeIdx];
       if (!edge) return;
       if (!rects.has(edge.from) || !rects.has(edge.to)) return;
       activeEdgesList.push({ edge, dist });
     });
 
     if (!activeEdgesList.length) return;
-
-    // Sort so secondary lines draw first and primary lines render crisply on top
     activeEdgesList.sort((a, b) => b.dist - a.dist);
 
-    // Compute distributed ports on each card to prevent overlapping attachment points
-    const outPortsByCard = new Map(); // cardId -> [edgeIdx...]
-    const inPortsByCard = new Map();  // cardId -> [edgeIdx...]
+    const outPortsByCard = new Map();
+    const inPortsByCard = new Map();
 
     activeEdgesList.forEach(({ edge }) => {
       const fr = cardRowIndex.get(edge.from);
@@ -873,19 +1156,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!outPortsByCard.has(outKey)) outPortsByCard.set(outKey, []);
       outPortsByCard.get(outKey).push(edge);
-
       if (!inPortsByCard.has(inKey)) inPortsByCard.set(inKey, []);
       inPortsByCard.get(inKey).push(edge);
     });
 
-    const outPortX = new Map(); // edgeIdx -> x
-    const inPortX = new Map();  // edgeIdx -> x
+    const outPortX = new Map();
+    const inPortX = new Map();
 
     function assignDistributedX(groupMap, targetMap, sortByOtherEnd) {
       groupMap.forEach((edgesArr, key) => {
         const cardId = key.split(":")[0];
         const rect = rects.get(cardId);
-        // Sort left-to-right by the opposite end's center X to reduce crossings
         edgesArr.sort((a, b) => {
           const ax = rects.get(sortByOtherEnd === "to" ? a.to : a.from).cx;
           const bx = rects.get(sortByOtherEnd === "to" ? b.to : b.from).cx;
@@ -896,22 +1177,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const step = count > 1 ? Math.min(20, usableWidth / (count - 1)) : 0;
         const totalSpan = step * (count - 1);
         const startX = rect.cx - totalSpan / 2;
-        edgesArr.forEach((e, idx) => {
-          targetMap.set(e.idx, startX + idx * step);
-        });
+        edgesArr.forEach((e, idx) => targetMap.set(e.idx, startX + idx * step));
       });
     }
 
     assignDistributedX(outPortsByCard, outPortX, "to");
     assignDistributedX(inPortsByCard, inPortX, "from");
 
-    // Outer Side Highway bounds (strictly outside all visible cards!)
     const globalMinLeft = Math.min(...visibleCards.map((c) => c.rect.left));
     const globalMaxRight = Math.max(...visibleCards.map((c) => c.rect.right));
     const leftHighwayOuter = Math.max(6, globalMinLeft - 12);
     const rightHighwayOuter = Math.min(wWidth - 6, globalMaxRight + 12);
 
-    // Parallel lane counters per horizontal corridor & per side highway
     const corridorUseCount = new Map();
     let leftHwCount = 0;
     let rightHwCount = 0;
@@ -920,7 +1197,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const corr = corridors[Math.max(0, Math.min(corridors.length - 1, cIdx))];
       const n = corridorUseCount.get(cIdx) || 0;
       corridorUseCount.set(cIdx, n + 1);
-      // Alternating centered offsets: 0, +4.5, -4.5, +9, -9...
       const dir = n % 2 === 0 ? 1 : -1;
       const mag = Math.ceil(n / 2) * 4.5;
       const rawY = corr.y + (n === 0 ? 0 : dir * mag);
@@ -930,12 +1206,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function allocHighwayX(side) {
       if (side === "left") {
         const idx = leftHwCount++;
-        const x = leftHighwayOuter - (idx % 6) * 5;
-        return Math.max(5, x);
+        return Math.max(5, leftHighwayOuter - (idx % 6) * 5);
       } else {
         const idx = rightHwCount++;
-        const x = rightHighwayOuter + (idx % 6) * 5;
-        return Math.min(wWidth - 5, x);
+        return Math.min(wWidth - 5, rightHighwayOuter + (idx % 6) * 5);
       }
     }
 
@@ -955,8 +1229,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const x2 = inPortX.get(edge.idx) ?? rTo.cx;
       let y1, y2, waypoints;
 
+      // Special clean routing for Constitution -> Tier 6 (routes cleanly around the Era Tabs via outer Side Highway!)
+      const isConstToEvent = edge.from === DATA.constitution.id && nodeMap.get(edge.to)?.level === 6;
+
       if (fromRow === toRow) {
-        // Same visual row: arch orthogonally through corridor ABOVE this row
         y1 = rFrom.top;
         y2 = rTo.top;
         const laneY = allocCorridorY(fromRow);
@@ -966,16 +1242,28 @@ document.addEventListener("DOMContentLoaded", () => {
           { x: x2, y: laneY },
           { x: x2, y: y2 }
         ];
+      } else if (isConstToEvent && eraHeaderRect) {
+        // Exit bottom of Constitution -> just below Constitution -> outer Side Highway -> corridor above event row -> event top!
+        y1 = rFrom.bottom;
+        y2 = rTo.top;
+        const exitY = rFrom.bottom + 14;
+        const enterY = allocCorridorY(toRow);
+        const side = x2 < midX ? "left" : "right";
+        const hwX = allocHighwayX(side);
+        waypoints = [
+          { x: x1, y: y1 },
+          { x: x1, y: exitY },
+          { x: hwX, y: exitY },
+          { x: hwX, y: enterY },
+          { x: x2, y: enterY },
+          { x: x2, y: y2 }
+        ];
       } else if (toRow === fromRow + 1) {
-        // Adjacent downward row: clean orthogonal step in the corridor between them
         y1 = rFrom.bottom;
         y2 = rTo.top;
         if (Math.abs(x1 - x2) < 6) {
           const mx = (x1 + x2) / 2;
-          waypoints = [
-            { x: mx, y: y1 },
-            { x: mx, y: y2 }
-          ];
+          waypoints = [{ x: mx, y: y1 }, { x: mx, y: y2 }];
         } else {
           const laneY = allocCorridorY(toRow);
           waypoints = [
@@ -986,15 +1274,12 @@ document.addEventListener("DOMContentLoaded", () => {
           ];
         }
       } else {
-        // Skip-row (multi-tier or upward): exit to horizontal corridor -> outer Side Highway -> target corridor -> target top!
-        // Guaranteed 0% card overlap!
         y1 = rFrom.bottom;
         y2 = rTo.top;
         const exitY = allocCorridorY(fromRow + 1);
         const enterY = allocCorridorY(toRow);
         const side = (x1 + x2) / 2 < midX ? "left" : "right";
         const hwX = allocHighwayX(side);
-
         waypoints = [
           { x: x1, y: y1 },
           { x: x1, y: exitY },
@@ -1013,7 +1298,6 @@ document.addEventListener("DOMContentLoaded", () => {
         d,
         class: `active-edge-line ${tierCls} ${edge.colorClass}`
       });
-
       const hitEl = svgEl("path", {
         d,
         class: "edge-hit",
@@ -1024,7 +1308,6 @@ document.addEventListener("DOMContentLoaded", () => {
       hitGroup.appendChild(hitEl);
       activeEdgeRegistry.set(edge.idx, { edge, pathEl });
 
-      // Crisp terminal pin dots at card attachment edges
       const pinR = dist === 1 ? "2.6" : "2.0";
       pinGroup.appendChild(svgEl("circle", { cx: waypoints[0].x.toFixed(1), cy: waypoints[0].y.toFixed(1), r: pinR, class: `port-pin ${edge.pinClass}` }));
       const endPt = waypoints[waypoints.length - 1];
@@ -1036,7 +1319,7 @@ document.addEventListener("DOMContentLoaded", () => {
     svg.appendChild(hitGroup);
   }
 
-  // ── 4. Edge Tooltip with Viewport Clamping ──
+  // ── 4. Edge Tooltip ──
   const tooltip = document.createElement("div");
   tooltip.className = "edge-tooltip";
   tooltip.setAttribute("role", "tooltip");
@@ -1056,12 +1339,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const pad = 12;
     let left = clientX + 16;
     let top = clientY + 16;
-    if (left + tRect.width > window.innerWidth - pad) {
-      left = Math.max(pad, clientX - tRect.width - 16);
-    }
-    if (top + tRect.height > window.innerHeight - pad) {
-      top = Math.max(pad, clientY - tRect.height - 16);
-    }
+    if (left + tRect.width > window.innerWidth - pad) left = Math.max(pad, clientX - tRect.width - 16);
+    if (top + tRect.height > window.innerHeight - pad) top = Math.max(pad, clientY - tRect.height - 16);
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
   }
@@ -1076,17 +1355,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   svg.addEventListener("mousemove", (e) => {
     const hit = e.target.closest(".edge-hit");
-    if (!hit) {
-      hideTooltip();
-      return;
-    }
+    if (!hit) { hideTooltip(); return; }
     const idx = Number(hit.dataset.idx);
     const entry = activeEdgeRegistry.get(idx);
     if (!entry) return;
-
-    if (hoveredEdgePath && hoveredEdgePath !== entry.pathEl) {
-      hoveredEdgePath.classList.remove("hovered");
-    }
+    if (hoveredEdgePath && hoveredEdgePath !== entry.pathEl) hoveredEdgePath.classList.remove("hovered");
     hoveredEdgePath = entry.pathEl;
     hoveredEdgePath.classList.add("hovered");
     showTooltip(entry.edge, e.clientX, e.clientY);
@@ -1094,12 +1367,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   svg.addEventListener("mouseleave", hideTooltip);
 
-  // ── 5. Off-Screen Edge Indicators (Feature 2) ──
+  // ── 5. Off-Screen Edge Indicators ──
   function updateOffscreenIndicators() {
     const ui = DATA.ui;
     const isPersistentSelection = Boolean(state.selectedId || state.activePrincipleKey);
 
-    if (!isPersistentSelection || !currentModel.activeNodes) {
+    if (!isPersistentSelection || !currentModel || !currentModel.activeNodes) {
       offscreenTopBar.hidden = true;
       offscreenBottomBar.hidden = true;
       return;
@@ -1108,25 +1381,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const vh = window.innerHeight;
     const topThreshold = 58;
     const bottomThreshold = vh - 96;
-
     const above = [];
     const below = [];
 
     currentModel.activeNodes.forEach((dist, id) => {
-      // Skip the primary selected card itself (the Floating Dock already returns to it)
       if (id === state.selectedId) return;
       const el = document.getElementById(id);
       if (!el || el.classList.contains("focus-hidden") || el.offsetParent === null) return;
-
       const r = el.getBoundingClientRect();
       const node = nodeMap.get(id);
       if (!node) return;
-
-      if (r.bottom < topThreshold) {
-        above.push({ id, node, top: r.top });
-      } else if (r.top > bottomThreshold) {
-        below.push({ id, node, top: r.top });
-      }
+      if (r.bottom < topThreshold) above.push({ id, node, top: r.top });
+      else if (r.top > bottomThreshold) below.push({ id, node, top: r.top });
     });
 
     above.sort((a, b) => a.top - b.top);
@@ -1137,10 +1403,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderOffscreenBar(barEl, labelEl, chipsEl, items, labelFn) {
-    if (!items.length) {
-      barEl.hidden = true;
-      return;
-    }
+    if (!items.length) { barEl.hidden = true; return; }
     const ui = DATA.ui;
     labelEl.textContent = labelFn(formatNumber(items.length));
     chipsEl.innerHTML = items
@@ -1159,7 +1422,6 @@ document.addEventListener("DOMContentLoaded", () => {
         jumpToCardKeepingSelection(btn.dataset.jumpCard);
       });
     });
-
     barEl.hidden = false;
   }
 
@@ -1168,22 +1430,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     el.classList.remove("jump-pulse");
-    // Trigger reflow to restart animation cleanly
     void el.offsetWidth;
     el.classList.add("jump-pulse");
     setTimeout(() => el.classList.remove("jump-pulse"), 1350);
   }
 
-  // ── 6. Floating Selection Dock (Feature 3) ──
+  // ── 6. Floating Selection Dock ──
   function updateSelectionDock() {
     const ui = DATA.ui;
 
     if (state.selectedId) {
       const node = nodeMap.get(state.selectedId);
-      if (!node) {
-        selectionDock.hidden = true;
-        return;
-      }
+      if (!node) { selectionDock.hidden = true; return; }
       dockColorDot.style.background = LEVEL_COLORS[node.level] || "#38bdf8";
       dockTitle.textContent = node.title;
       dockTraceBtn.hidden = false;
@@ -1199,10 +1457,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.activePrincipleKey) {
       const { secIdx, itemIdx } = state.activePrincipleKey;
       const item = DATA.constitution.sections[secIdx]?.items[itemIdx];
-      if (!item) {
-        selectionDock.hidden = true;
-        return;
-      }
+      if (!item) { selectionDock.hidden = true; return; }
       dockColorDot.style.background = LEVEL_COLORS[5];
       dockTitle.textContent = `${ui.dockPrincipleLabel}: ${item.label}`;
       dockTraceBtn.hidden = true;
@@ -1217,29 +1472,34 @@ document.addEventListener("DOMContentLoaded", () => {
     selectionDock.hidden = true;
   }
 
-  // ── 7. Master Visual Sync (Cards + Focus Mode + Banner + Dock + SVG + Off-Screen Pills) ──
+  // ── 7. Master Visual Sync ──
   function updateEverything() {
-    // Auto-disable Focus Mode if no persistent selection/principle is active
     if (!state.selectedId && !state.activePrincipleKey) {
       state.focusMode = false;
     }
+
+    // Ensure Tier 6 shows the right era/search/principle events BEFORE computing highlights & drawing SVG
+    renderTier6EventsRow(false);
 
     currentModel = computeHighlightModel();
     const allNodeEls = document.querySelectorAll(".node");
     const principleBtns = document.querySelectorAll(".principle-btn");
 
-    // Principle buttons active state
     principleBtns.forEach((btn) => {
       const sIdx = Number(btn.dataset.sec);
       const iIdx = Number(btn.dataset.item);
+      const pid = btn.dataset.pid;
       const isAct =
         state.activePrincipleKey &&
         state.activePrincipleKey.secIdx === sIdx &&
         state.activePrincipleKey.itemIdx === iIdx;
       btn.classList.toggle("active", Boolean(isAct));
+      btn.classList.toggle(
+        "event-linked",
+        Boolean(!isAct && pid && currentModel.linkedPrinciples && currentModel.linkedPrinciples.has(pid))
+      );
     });
 
-    // Apply Focus Mode visibility + opacity/selection classes
     const applyFocus = state.focusMode && currentModel.allowFocus && currentModel.activeNodes;
 
     allNodeEls.forEach((el) => {
@@ -1261,16 +1521,11 @@ document.addEventListener("DOMContentLoaded", () => {
       el.classList.toggle("connected-highlight", Boolean(isIncluded && !isSelected));
       el.setAttribute("aria-pressed", isSelected ? "true" : "false");
 
-      if (!isIncluded) {
-        el.style.opacity = "0.22";
-      } else if (dist <= 1) {
-        el.style.opacity = "1";
-      } else {
-        el.style.opacity = "0.88";
-      }
+      if (!isIncluded) el.style.opacity = "0.22";
+      else if (dist <= 1) el.style.opacity = "1";
+      else el.style.opacity = "0.88";
     });
 
-    // Collapse empty tiers cleanly when Focus Mode is active
     document.querySelectorAll(".level").forEach((sec) => {
       if (!applyFocus) {
         sec.classList.remove("focus-hidden-level");
@@ -1280,7 +1535,6 @@ document.addEventListener("DOMContentLoaded", () => {
       sec.classList.toggle("focus-hidden-level", !hasVisible);
     });
 
-    // Status Banner
     if (currentModel.bannerMsg) {
       statusText.textContent = currentModel.bannerMsg;
       statusBanner.hidden = false;
@@ -1295,16 +1549,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function syncControlButtons() {
     const ui = DATA.ui;
-    traceBtns.forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.mode === state.traceMode);
-    });
-
+    traceBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === state.traceMode));
     const canFocus = Boolean(state.selectedId || state.activePrincipleKey);
     btnFocusToggle.disabled = !canFocus;
     btnFocusToggle.classList.toggle("active", state.focusMode && canFocus);
     btnFocusToggle.setAttribute("aria-pressed", state.focusMode && canFocus ? "true" : "false");
     btnFocusLabel.textContent = state.focusMode ? ui.focusFullMap : ui.focusConnectedOnly;
-
     drawerTraceSwitch.textContent =
       state.traceMode === "direct" ? ui.drawerSwitchToLineage : ui.drawerSwitchToDirect;
   }
@@ -1326,7 +1576,6 @@ document.addEventListener("DOMContentLoaded", () => {
     syncLegendButtons();
 
     if (toggleIfSame && state.selectedId === id) {
-      // Deselect on second click!
       state.selectedId = null;
       state.focusMode = false;
       closeDrawer();
@@ -1337,12 +1586,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.selectedId = id;
     updateEverything();
 
-    if (openDrawerPanel) {
-      openDrawer(id);
-    } else if (state.drawerNodeId) {
-      // Keep drawer synced if it's already open on desktop
-      openDrawer(id);
-    }
+    if (openDrawerPanel) openDrawer(id);
+    else if (state.drawerNodeId) openDrawer(id);
   }
 
   function openDrawer(id) {
@@ -1356,10 +1601,14 @@ document.addEventListener("DOMContentLoaded", () => {
     drawerLevelPill.textContent = `${ui.drawerLevelPrefix} ${lvl.numFa}: ${lvl.title}`;
     drawerLevelPill.style.borderColor = `var(${lvl.colorVar})`;
 
-    drawerBadges.innerHTML = (node.badges || [])
+    const badges = [...(node.badges || [])];
+    if (node.isEvent && node.featured) badges.push("featured");
+
+    drawerBadges.innerHTML = badges
       .map((b) => {
         if (b === "new") return `<span class="node-badge new">${ui.badgeNew}</span>`;
         if (b === "debated") return `<span class="node-badge debated">${ui.badgeDebated}</span>`;
+        if (b === "featured") return `<span class="node-badge featured">★ ${ui.eventFeaturedBadge}</span>`;
         return "";
       })
       .join("");
@@ -1378,6 +1627,57 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     syncControlButtons();
+
+    // Related Constitutional Principles (Tier 6 Events)
+    if (node.isEvent && (node.principles || []).length) {
+      const pList = node.principles.map((pid) => principleMap.get(pid)).filter(Boolean);
+      principlesCount.textContent = formatNumber(pList.length);
+      drawerPrincipleChips.innerHTML = pList
+        .map(
+          ({ secIdx, itemIdx, item }) => `
+          <button type="button" class="drawer-pill-btn principle-pill" data-psec="${secIdx}" data-pitem="${itemIdx}">
+            ⚖️ ${item.label}
+          </button>`
+        )
+        .join("");
+      drawerPrincipleChips.querySelectorAll(".principle-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedId = null;
+          state.activePrincipleKey = { secIdx: Number(btn.dataset.psec), itemIdx: Number(btn.dataset.pitem) };
+          closeDrawer();
+          updateEverything();
+          requestAnimationFrame(() => jumpToCardKeepingSelection(DATA.constitution.id));
+        });
+      });
+      drawerPrinciplesSection.hidden = false;
+    } else {
+      drawerPrinciplesSection.hidden = true;
+    }
+
+    // Intellectual Roots (Tier 6 Events -> clickable jump to Tiers 1–4)
+    if (node.isEvent && (node.roots || []).length) {
+      const rList = node.roots.map((rid) => nodeMap.get(rid)).filter(Boolean);
+      rootsCount.textContent = formatNumber(rList.length);
+      drawerRootChips.innerHTML = rList
+        .map(
+          (rn) => `
+          <button type="button" class="drawer-pill-btn" data-jump-root="${rn.id}">
+            <span class="chip-dot" style="background:${LEVEL_COLORS[rn.level]}"></span>
+            <span>${rn.title}</span>
+          </button>`
+        )
+        .join("");
+      drawerRootChips.querySelectorAll("[data-jump-root]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tid = btn.dataset.jumpRoot;
+          selectNode(tid, { toggleIfSame: false, openDrawerPanel: true });
+          requestAnimationFrame(() => jumpToCardKeepingSelection(tid));
+        });
+      });
+      drawerRootsSection.hidden = false;
+    } else {
+      drawerRootsSection.hidden = true;
+    }
 
     const upIcon = state.lang === "fa" ? "↗" : "↖";
     const downIcon = state.lang === "fa" ? "↙" : "↘";
@@ -1425,6 +1725,10 @@ document.addEventListener("DOMContentLoaded", () => {
     drawer.querySelectorAll(".drawer-jump-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const targetId = btn.dataset.jump;
+        if (targetId === DATA.constitution.id) {
+          jumpToCardKeepingSelection(targetId);
+          return;
+        }
         selectNode(targetId, { toggleIfSame: false, openDrawerPanel: true });
         requestAnimationFrame(() => jumpToCardKeepingSelection(targetId));
       });
@@ -1468,9 +1772,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openId = state.drawerNodeId;
     state.lang = newLang;
 
-    try {
-      localStorage.setItem("constitution_genealogy_lang", newLang);
-    } catch (_) {}
+    try { localStorage.setItem("constitution_genealogy_lang", newLang); } catch (_) {}
 
     if (updateUrl && window.history && window.history.replaceState) {
       const url = new URL(window.location.href);
@@ -1482,12 +1784,18 @@ document.addEventListener("DOMContentLoaded", () => {
     rebuildLocaleStructures();
     renderChrome();
     renderTree();
+    renderTier6EventsRow(true);
 
     if (openId) openDrawer(openId);
     updateEverything();
   }
 
   // ── 10. Event Bindings ──
+  sourcesToggleBtn.addEventListener("click", () => {
+    state.sourcesOpen = !state.sourcesOpen;
+    syncSourcesAccordion();
+  });
+
   langBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.dataset.lang !== state.lang) setLanguage(btn.dataset.lang, true);
@@ -1583,9 +1891,8 @@ document.addEventListener("DOMContentLoaded", () => {
   drawerClose.addEventListener("click", closeDrawer);
   drawerBackdrop.addEventListener("click", closeDrawer);
 
-  // Clicking empty background deselects cleanly
   treeWrapper.addEventListener("click", (e) => {
-    if (!e.target.closest(".node") && (state.selectedId || state.activePrincipleKey)) {
+    if (!e.target.closest(".node") && !e.target.closest(".era-header-block") && (state.selectedId || state.activePrincipleKey)) {
       resetAll();
     }
   });
