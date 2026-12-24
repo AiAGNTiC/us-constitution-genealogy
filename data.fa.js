@@ -1,4 +1,4 @@
-// ── Persian Locale (FA) — Intellectual Genealogy Map of the U.S. Constitution (v6) ──
+// ── Persian Locale (FA) — Intellectual Genealogy Map of the U.S. Constitution (v7) ──
 window.GENEALOGY_LOCALES = window.GENEALOGY_LOCALES || {};
 window.GENEALOGY_LOCALES.fa = {
   meta: {
@@ -60,13 +60,18 @@ window.GENEALOGY_LOCALES.fa = {
     sourcesToggleHintOpen: "بستن فهرست منابع",
     sourcesToggleHintClosed: "مشاهدهٔ منابع و لینک‌های مرجع",
     sourcesCountLabel: (n) => `${n} منبع و آرشیو`,
-    eraSectionSubtitle: "پیامدها، متمم‌ها و پرونده‌های کلیدی تاریخ آمریکا پس از ۱۷۹۱ — روی هر واقعه کلیک کنید تا اصول و ریشه‌های فکری آن روشن شود:",
+    eraSectionSubtitle: "پیامدها، متمم‌ها و پرونده‌های کلیدی تاریخ آمریکا پس از ۱۷۹۱ — روی هر دسته کلیک کنید تا باز شود:",
     eraAutoFilterNote: (n) => `نمایش خودکار ${n} واقعهٔ مرتبط از میان همهٔ ۵۰ واقعه`,
     eraClearAutoBtn: "بازگشت به تب قبلی",
     drawerRelatedPrinciplesTitle: "اصول مرتبط در قانون اساسی",
     drawerIntellectualRootsTitle: "ریشه‌های فکری در لایه‌های ۱ تا ۴",
     eventFeaturedBadge: "واقعهٔ کلیدی",
     statusPrincipleWithEvents: (lbl, n) => `مسیر تبارشناسی اصل «${lbl}» (+ ${n} واقعهٔ تاریخی مرتبط در لایهٔ ۶)`,
+    eraCollapseBtn: "بستن این بخش ▴",
+    eraCollapsedHint: "برای مشاهدهٔ وقایع و مسیر تبارشناسی هرکدام، یکی از دوره‌ها را انتخاب کنید",
+    eraPrincipleCollapsedHint: (n) => `📌 ${n} واقعهٔ تاریخی مرتبط با این اصل — کلیک برای باز کردن`,
+    eraSearchCollapsedHint: (n) => `🔍 ${n} نتیجه در بخش پیامدها و متمم‌ها — کلیک برای نمایش`,
+    statusEventSelected: (title) => `واقعهٔ انتخاب‌شده: «${title}» — مسیر ریشه‌های فکری آن در نقشه روشن شد`,
     sourcesHeading: "منابع و مآخذ اصلی",
     sourcesCaveat: "این نقشه یک ابزار آموزشی و تحلیلی است. مورخان دربارهٔ وزن نسبی هر جریان فکری اختلاف‌نظر دارند؛ مسیرها نمایانگر پیوندهای علّیِ مطلق نیستند، بلکه خلاصهٔ بهترین برداشت‌های تاریخ‌نگاری معاصرند."
   },
@@ -76,8 +81,7 @@ window.GENEALOGY_LOCALES.fa = {
     { id: 3, key: "l3", numFa: "۳", title: "روشنگری اروپا", shortTitle: "روشنگری\nاروپا", colorVar: "--l3" },
     { id: 4, key: "l4", numFa: "۴", title: "بنیان‌گذاران و کنوانسیون", shortTitle: "بنیان‌گذاران\nو کنوانسیون", colorVar: "--l4" },
     { id: 5, key: "l5", numFa: "۵", title: "متن نهایی", shortTitle: "متن نهایی", colorVar: "--l5" },
-    { id: 6, key: "l6", numFa: "۶", title: "آزمون‌ها و میراث تاریخی", shortTitle: "آزمون‌ها و
-میراث تاریخی", colorVar: "--l6" }
+    { id: 6, key: "l6", numFa: "۶", title: "آزمون‌ها و میراث تاریخی", shortTitle: "آزمون‌ها و\nمیراث تاریخی", colorVar: "--l6" }
   ],
 
   nodes: [

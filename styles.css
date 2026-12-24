@@ -1309,11 +1309,16 @@ html[dir="ltr"] .detail-drawer.open {
 }
 
 
-/* ── Tier 6: Constitutional Legacy & 4-Era Tabs (v6) ── */
+/* ── Tier 6: Collapsible Constitutional Legacy & Distinct Rectangular Event Cards (v7) ── */
+#level-6.tier6-collapsed {
+  padding-top: 22px;
+  padding-bottom: 18px;
+}
+
 .tier6-content {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   pointer-events: none;
 }
 
@@ -1327,9 +1332,18 @@ html[dir="ltr"] .detail-drawer.open {
 }
 
 .era-subtitle {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: #67e8f9;
-  max-width: 780px;
+  max-width: 820px;
+}
+
+.era-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .era-tabs-bar {
@@ -1337,11 +1351,12 @@ html[dir="ltr"] .detail-drawer.open {
   justify-content: center;
   flex-wrap: wrap;
   gap: 7px;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(6, 182, 212, 0.22);
-  padding: 6px;
-  border-radius: 16px;
-  backdrop-filter: blur(8px);
+  background: rgba(6, 17, 36, 0.88);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  padding: 6px 8px;
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
 }
 
 .era-tab-btn {
@@ -1350,59 +1365,222 @@ html[dir="ltr"] .detail-drawer.open {
   gap: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--subtext);
-  font-size: 0.76rem;
+  color: #cbd5e1;
+  font-size: 0.77rem;
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 11px;
+  padding: 6px 13px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
 }
 .era-tab-btn:hover {
-  color: var(--text-bright);
-  background: rgba(6, 182, 212, 0.1);
+  color: #ffffff;
+  background: rgba(6, 182, 212, 0.14);
+  border-color: rgba(6, 182, 212, 0.32);
 }
 .era-tab-btn.active {
-  background: rgba(6, 182, 212, 0.2);
-  border-color: rgba(6, 182, 212, 0.55);
+  background: rgba(6, 182, 212, 0.22);
+  border-color: rgba(34, 211, 238, 0.65);
   color: #ecfeff;
+  box-shadow: 0 0 14px rgba(6, 182, 212, 0.2);
 }
 
 .era-tab-count {
   font-size: 0.67rem;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
   color: #cbd5e1;
 }
 .era-tab-btn.active .era-tab-count {
-  background: rgba(6, 182, 212, 0.35);
+  background: rgba(6, 182, 212, 0.42);
   color: #ffffff;
 }
+
+.era-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.era-collapse-btn:hover {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+.era-collapse-btn[hidden] { display: none; }
 
 .era-auto-banner {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 12px;
+  gap: 8px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: rgba(6, 182, 212, 0.14);
-  border: 1px solid rgba(6, 182, 212, 0.4);
+  border: 1px solid rgba(34, 211, 238, 0.45);
   color: #a5f3fc;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
+.era-auto-banner.clickable {
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.14s ease;
+}
+.era-auto-banner.clickable:hover {
+  background: rgba(6, 182, 212, 0.28);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
 .era-auto-banner[hidden] { display: none; }
+
+.tier6-events-wrap {
+  padding-top: 10px;
+  pointer-events: none;
+}
+.tier6-events-wrap[hidden] {
+  display: none;
+}
+
+.tier6-events-row {
+  row-gap: 22px;
+  column-gap: 18px;
+}
+
+/* ── Distinct Horizontal Rectangular Event Cards (Chronicle / Dossier Plaque Style) ── */
+.node.event-card {
+  width: 392px;
+  min-height: 122px;
+  flex-direction: row;
+  align-items: stretch;
+  border-radius: 10px;
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  border-top: 1px solid rgba(34, 211, 238, 0.24);
+  border-inline-start: 4px solid var(--l6);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(6, 182, 212, 0.11), transparent 52%),
+    linear-gradient(180deg, rgba(10, 22, 42, 0.95), rgba(6, 14, 28, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.node.event-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.6);
+  border-inline-start-color: #22d3ee;
+  box-shadow: 0 10px 28px rgba(6, 182, 212, 0.16), inset 0 0 0 1px rgba(34, 211, 238, 0.14);
+}
+
+.node.event-card.selected {
+  transform: translateY(-3px);
+  border-color: #22d3ee;
+  border-inline-start-color: #67e8f9;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(34, 211, 238, 0.18), transparent 55%),
+    linear-gradient(180deg, rgba(11, 32, 54, 0.98), rgba(7, 19, 36, 0.98));
+  box-shadow: 0 0 0 2px #22d3ee, 0 14px 36px rgba(6, 182, 212, 0.28);
+}
+
+/* Left/Right Year Stamp Column */
+.event-year-col {
+  width: 82px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: rgba(6, 182, 212, 0.06);
+  border-inline-end: 1px dashed rgba(34, 211, 238, 0.22);
+  text-align: center;
+}
+
+.event-year-text {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #67e8f9;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.event-star-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  white-space: nowrap;
+}
+
+/* Main Content Column */
+.event-main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 13px 9px;
+  gap: 4px;
+}
+
+.event-top-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-title {
+  font-size: 0.87rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.38;
+}
+
+.event-subtitle {
+  font-size: 0.71rem;
+  color: #7dd3fc;
+  line-height: 1.4;
+}
+
+.event-summary {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-footer-row {
+  margin-top: auto;
+  padding-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.event-roots-tag {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  white-space: nowrap;
+}
 
 .node-badge.featured {
   background: rgba(6, 182, 212, 0.16);
   color: #67e8f9;
   border: 1px solid rgba(6, 182, 212, 0.42);
-}
-
-.node.l6 .node-year {
-  color: #67e8f9;
-  font-weight: 600;
 }
 
 /* Principle button glow when a Tier 6 event linked to it is selected */
@@ -1463,6 +1641,30 @@ html[dir="ltr"] .detail-drawer.open {
   background: rgba(244, 63, 94, 0.26);
   border-color: #fb7185;
   color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .node.event-card {
+    width: 100%;
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .era-tabs-bar {
+    border-radius: 16px;
+    gap: 5px;
+  }
+  .event-year-col {
+    width: 68px;
+    padding: 10px 6px;
+  }
+  .event-year-text {
+    font-size: 0.72rem;
+  }
+  .node.event-card {
+    max-width: 100%;
+  }
 }
 
 /* ── Collapsible Sources Accordion (v6) ── */

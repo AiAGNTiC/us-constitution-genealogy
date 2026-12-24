@@ -1,4 +1,4 @@
-// ── English Locale (EN) — Intellectual Genealogy Map of the U.S. Constitution (v6) ──
+// ── English Locale (EN) — Intellectual Genealogy Map of the U.S. Constitution (v7) ──
 window.GENEALOGY_LOCALES = window.GENEALOGY_LOCALES || {};
 
 window.GENEALOGY_LOCALES.en = {
@@ -61,13 +61,18 @@ window.GENEALOGY_LOCALES.en = {
     sourcesToggleHintOpen: "Hide sources",
     sourcesToggleHintClosed: "Expand sources & archive links",
     sourcesCountLabel: (n) => `${n} Sources & Archives`,
-    eraSectionSubtitle: "Post-1791 amendments, crises, and Supreme Court landmarks — click any event to illuminate its constitutional principles and intellectual roots:",
+    eraSectionSubtitle: "Post-1791 amendments, crises, and Supreme Court landmarks — click any era below to expand:",
     eraAutoFilterNote: (n) => `Auto-showing ${n} matching event${Number(n) === 1 ? "" : "s"} across all 50 landmarks`,
     eraClearAutoBtn: "Return to selected tab",
     drawerRelatedPrinciplesTitle: "Related Constitutional Principles",
     drawerIntellectualRootsTitle: "Intellectual Roots (Tiers 1–4)",
     eventFeaturedBadge: "Key Landmark",
     statusPrincipleWithEvents: (lbl, n) => `Tracing principle “${lbl}” (+ ${n} linked historical landmark${Number(n) === 1 ? "" : "s"} in Tier 6)`,
+    eraCollapseBtn: "Collapse ▴",
+    eraCollapsedHint: "Select an era above to expand landmarks and trace their intellectual roots",
+    eraPrincipleCollapsedHint: (n) => `📌 ${n} linked historical landmark${Number(n) === 1 ? "" : "s"} for this principle — click to expand`,
+    eraSearchCollapsedHint: (n) => `🔍 ${n} match${Number(n) === 1 ? "" : "es"} in Constitutional Legacy — click to expand`,
+    statusEventSelected: (title) => `Selected landmark: “${title}” — intellectual lineage illuminated above`,
     sourcesHeading: "Primary Sources & Historiographical References",
     sourcesCaveat: "This map is an educational and analytical synthesis. Historians debate the relative weight of each intellectual tradition; pathways represent well-documented scholarly lineages rather than rigid causal laws."
   },

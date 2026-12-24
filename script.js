@@ -1,4 +1,4 @@
-// ── Bilingual Interactive Engine v6: 6 Tiers (37 Roots + 50 Legacy Landmarks), Bundled Spine, Focus Mode, Off-Screen Pills & Collapsible Sources ──
+// ── Bilingual Interactive Engine v7: Collapsible Tier 6 (Rectangular Event Cards), Strict Tier 1-4 Isolation & Continuous Event->Roots Lineage ──
 
 document.addEventListener("DOMContentLoaded", () => {
   const LOCALES = window.GENEALOGY_LOCALES;
@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(num);
   }
 
-  // Cross-language search index across ALL 87 nodes (37 core + 50 legacy events)
+  // Cross-language search index across ALL 87 nodes
   const combinedSearchIndex = new Map();
   ["fa", "en"].forEach((code) => {
     const D = LOCALES[code];
@@ -156,7 +156,8 @@ document.addEventListener("DOMContentLoaded", () => {
     traceMode: "direct",      // "direct" | "lineage"
     focusMode: false,         // Hide unrelated cards
     legendFilter: "all",      // "all" | "l1".."l6" | "debated"
-    activeEraTab: "featured", // "featured" | "era1" | "era2" | "era3" | "era4" | "all"
+    tier6Open: false,         // COLLAPSED by default! Expands only when user clicks an era tab
+    activeEraTab: "featured", // Active tab once opened
     searchQuery: "",
     activePrincipleKey: null, // { secIdx, itemIdx }
     drawerNodeId: null,
@@ -164,13 +165,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   let DATA = LOCALES[state.lang];
-  let allEdges = [];          // Core 86 edges + 50 Constitution->Event edges = 136 edges
+  let allEdges = [];
+  let coreEdgeCount = 0;
   let nodeMap = new Map();
   let levelMap = new Map();
-  let principleMap = new Map(); // principleId -> { secIdx, itemIdx, item }
-  let principleToEvents = new Map(); // principleId -> [eventId...]
+  let principleMap = new Map();
+  let principleToEvents = new Map();
   let incomingMap = new Map();
   let outgoingMap = new Map();
+  let coreOutgoingMap = new Map(); // Only Tiers 1–5 edges (for strict bridging & Tier 1–4 isolation)
   let activeEdgeRegistry = new Map();
 
   function rebuildLocaleStructures() {
@@ -214,17 +217,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     incomingMap = new Map();
     outgoingMap = new Map();
+    coreOutgoingMap = new Map();
     nodeMap.forEach((_, id) => {
       incomingMap.set(id, []);
       outgoingMap.set(id, []);
+      coreOutgoingMap.set(id, []);
     });
 
+    coreEdgeCount = DATA.edges.length;
     allEdges = [
-      ...DATA.edges.map((e) => ({ ...e })),
+      ...DATA.edges.map((e) => ({ ...e, isCoreEdge: true })),
       ...(DATA.events || []).map((ev) => ({
         from: DATA.constitution.id,
         to: ev.id,
-        reason: ev.edgeReason
+        reason: ev.edgeReason,
+        isCoreEdge: false
       }))
     ];
 
@@ -236,10 +243,13 @@ document.addEventListener("DOMContentLoaded", () => {
       edge.pinClass = edge.type === "debated" ? "port-pin-debated" : `port-pin-l${edge.fromLevel}`;
       if (outgoingMap.has(edge.from)) outgoingMap.get(edge.from).push(edge);
       if (incomingMap.has(edge.to)) incomingMap.get(edge.to).push(edge);
+      if (edge.isCoreEdge && coreOutgoingMap.has(edge.from)) {
+        coreOutgoingMap.get(edge.from).push(edge);
+      }
     });
   }
 
-  // ── 1. Render Chrome, Collapsible Sources & Tree ──
+  // ── 1. Render Chrome, Sources & Tree ──
   function renderChrome() {
     const ui = DATA.ui;
     document.documentElement.lang = DATA.meta.lang;
@@ -270,13 +280,11 @@ document.addEventListener("DOMContentLoaded", () => {
     drawerIncomingHeading.textContent = ui.drawerIncomingTitle;
     drawerOutgoingHeading.textContent = ui.drawerOutgoingTitle;
 
-    // Collapsible Sources Chrome
     sourcesHeading.textContent = ui.sourcesHeading;
     sourcesCountPill.textContent = ui.sourcesCountLabel(formatNumber(DATA.sources.length));
     sourcesCaveat.textContent = ui.sourcesCaveat;
     syncSourcesAccordion();
 
-    // Interactive Legend Bar (Tiers 1..6 + Debated)
     const dotClasses = ["ancient", "religious", "enlighten", "founder", "final", "legacy"];
     const legendItems = [
       { filter: "all", dot: "all-line", label: ui.filterAll },
@@ -333,7 +341,7 @@ document.addEventListener("DOMContentLoaded", () => {
         row.className = "nodes-row";
         DATA.nodes
           .filter((n) => n.level === lvl.id)
-          .forEach((node) => row.appendChild(createNodeCard(node)));
+          .forEach((node) => row.appendChild(createGenealogyCard(node)));
         section.appendChild(row);
       } else if (lvl.id === 5) {
         const row = document.createElement("div");
@@ -347,7 +355,6 @@ document.addEventListener("DOMContentLoaded", () => {
       treeContainer.appendChild(section);
     });
 
-    // Render clickable scholarly sources
     sourcesList.innerHTML = DATA.sources
       .map((s) => {
         if (typeof s === "string") return `<li>${s}</li>`;
@@ -359,7 +366,8 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  function createNodeCard(node) {
+  // Vertical Portrait Card for Tiers 1–4 (Genealogy Map)
+  function createGenealogyCard(node) {
     const ui = DATA.ui;
     const el = document.createElement("article");
     el.className = `node l${node.level}${node.debated ? " debated" : ""}`;
@@ -370,24 +378,17 @@ document.addEventListener("DOMContentLoaded", () => {
     el.setAttribute("aria-label", `${node.title} — ${ui.cardAriaSuffix}`);
 
     const inCnt = (incomingMap.get(node.id) || []).length;
-    const outCnt = (outgoingMap.get(node.id) || []).length;
+    const outCnt = (coreOutgoingMap.get(node.id) || []).length;
 
-    const badgesList = [...(node.badges || [])];
-    if (node.isEvent && node.featured) badgesList.push("featured");
-
-    const badgesHtml = badgesList
+    const badgesHtml = (node.badges || [])
       .map((b) => {
         if (b === "new") return `<span class="node-badge new">${ui.badgeNew}</span>`;
         if (b === "debated") return `<span class="node-badge debated">${ui.badgeDebated}</span>`;
-        if (b === "featured") return `<span class="node-badge featured">★ ${ui.eventFeaturedBadge}</span>`;
         return "";
       })
       .join("");
 
     const detailsLabel = node.note ? `🔎 ${ui.cardDetailsBtn}` : ui.cardDetailsBtn;
-    const countText = node.isEvent
-      ? `${formatNumber((node.roots || []).length)}↑`
-      : `${formatNumber(inCnt)}↑ ${formatNumber(outCnt)}↓`;
 
     el.innerHTML = `
       <div class="node-header">
@@ -400,11 +401,53 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
       <div class="node-meta-strip">
         <button type="button" class="card-details-btn${node.note ? " has-note" : ""}" aria-label="${ui.cardDetailsAria} ${node.title}">${detailsLabel}</button>
-        <span class="conn-count" title="${ui.connTitle}">${countText}</span>
+        <span class="conn-count" title="${ui.connTitle}">${formatNumber(inCnt)}↑ ${formatNumber(outCnt)}↓</span>
       </div>
       <div class="node-year">${node.year}</div>
     `;
 
+    attachCardInteractions(el, node);
+    return el;
+  }
+
+  // Distinct Horizontal Rectangular Dossier Card for Tier 6 Events
+  function createEventCard(ev) {
+    const ui = DATA.ui;
+    const el = document.createElement("article");
+    el.className = "node event-card l6";
+    el.id = ev.id;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-pressed", "false");
+    el.setAttribute("aria-label", `${ev.title} — ${ui.cardAriaSuffix}`);
+
+    const detailsLabel = ev.note ? `🔎 ${ui.cardDetailsBtn}` : ui.cardDetailsBtn;
+    const rootsCnt = (ev.roots || []).length;
+    const starHtml = ev.featured ? `<span class="event-star-tag">★ ${ui.eventFeaturedBadge}</span>` : "";
+
+    el.innerHTML = `
+      <div class="event-year-col">
+        <span class="event-year-text">${ev.year}</span>
+        ${starHtml}
+      </div>
+      <div class="event-main-col">
+        <div class="event-top-line">
+          <span class="event-title">${ev.title}</span>
+          <small class="event-subtitle">${ev.subtitle}</small>
+        </div>
+        <p class="event-summary">${ev.summary}</p>
+        <div class="event-footer-row">
+          <button type="button" class="card-details-btn${ev.note ? " has-note" : ""}" aria-label="${ui.cardDetailsAria} ${ev.title}">${detailsLabel}</button>
+          <span class="event-roots-tag" title="${ui.drawerIntellectualRootsTitle}">${formatNumber(rootsCnt)}↑</span>
+        </div>
+      </div>
+    `;
+
+    attachCardInteractions(el, ev);
+    return el;
+  }
+
+  function attachCardInteractions(el, node) {
     el.querySelector(".card-details-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       selectNode(node.id, { toggleIfSame: false, openDrawerPanel: true });
@@ -434,8 +477,6 @@ document.addEventListener("DOMContentLoaded", () => {
         selectNode(node.id, { toggleIfSame: true, openDrawerPanel: false });
       }
     });
-
-    return el;
   }
 
   function createConstitutionCard() {
@@ -515,7 +556,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return el;
   }
 
-  // Tier 6 Container: Era Tabs + Dynamic Event Cards Row
+  // Tier 6 Container: Starts COLLAPSED (just sleek era tabs bar); opens on tab click!
   function createTier6Container() {
     const ui = DATA.ui;
     const container = document.createElement("div");
@@ -529,6 +570,9 @@ document.addEventListener("DOMContentLoaded", () => {
     sub.textContent = ui.eraSectionSubtitle;
     header.appendChild(sub);
 
+    const barRow = document.createElement("div");
+    barRow.className = "era-bar-row";
+
     const tabsBar = document.createElement("div");
     tabsBar.className = "era-tabs-bar";
     tabsBar.id = "eraTabsBar";
@@ -538,15 +582,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const cnt = countEventsInEra(era.id);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `era-tab-btn${state.activeEraTab === era.id ? " active" : ""}`;
+      btn.className = "era-tab-btn";
       btn.dataset.era = era.id;
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", state.activeEraTab === era.id ? "true" : "false");
+      btn.setAttribute("aria-selected", "false");
       btn.innerHTML = `<span>${era.label}</span><span class="era-tab-count">${formatNumber(cnt)}</span>`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        // Clicking the currently open tab collapses Tier 6 cleanly!
+        if (state.tier6Open && state.activeEraTab === era.id && !state.activePrincipleKey && !state.searchQuery) {
+          collapseTier6();
+          return;
+        }
+        state.tier6Open = true;
         state.activeEraTab = era.id;
-        // If a Tier 6 event was selected that isn't in the newly clicked tab, clear selection cleanly
+        // Clear any selected event that does not belong to the newly chosen era tab
         if (state.selectedId && nodeMap.get(state.selectedId)?.isEvent) {
           const ev = nodeMap.get(state.selectedId);
           if (!eventBelongsToTab(ev, era.id)) {
@@ -555,27 +605,71 @@ document.addEventListener("DOMContentLoaded", () => {
             closeDrawer();
           }
         }
-        renderTier6EventsRow();
+        renderTier6EventsRow(true);
         updateEverything();
       });
       tabsBar.appendChild(btn);
     });
-    header.appendChild(tabsBar);
+    barRow.appendChild(tabsBar);
 
-    const autoBanner = document.createElement("div");
+    const collapseBtn = document.createElement("button");
+    collapseBtn.type = "button";
+    collapseBtn.className = "era-collapse-btn";
+    collapseBtn.id = "eraCollapseBtn";
+    collapseBtn.textContent = ui.eraCollapseBtn;
+    collapseBtn.hidden = !state.tier6Open;
+    collapseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      collapseTier6();
+    });
+    barRow.appendChild(collapseBtn);
+
+    header.appendChild(barRow);
+
+    const autoBanner = document.createElement("button");
+    autoBanner.type = "button";
     autoBanner.className = "era-auto-banner";
     autoBanner.id = "eraAutoBanner";
     autoBanner.hidden = true;
+    autoBanner.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!state.tier6Open) {
+        state.tier6Open = true;
+        renderTier6EventsRow(true);
+        updateEverything();
+      }
+    });
     header.appendChild(autoBanner);
 
     container.appendChild(header);
 
-    const eventsRow = document.createElement("div");
-    eventsRow.className = "nodes-row";
-    eventsRow.id = "tier6EventsRow";
-    container.appendChild(eventsRow);
+    const eventsWrap = document.createElement("div");
+    eventsWrap.className = "tier6-events-wrap";
+    eventsWrap.id = "tier6EventsWrap";
+    eventsWrap.hidden = !state.tier6Open;
 
+    const eventsRow = document.createElement("div");
+    eventsRow.className = "nodes-row tier6-events-row";
+    eventsRow.id = "tier6EventsRow";
+    eventsWrap.appendChild(eventsRow);
+
+    container.appendChild(eventsWrap);
     return container;
+  }
+
+  function collapseTier6() {
+    state.tier6Open = false;
+    if (state.selectedId && nodeMap.get(state.selectedId)?.isEvent) {
+      state.selectedId = null;
+      state.focusMode = false;
+      closeDrawer();
+    }
+    if (state.legendFilter === "l6") {
+      state.legendFilter = "all";
+      syncLegendButtons();
+    }
+    renderTier6EventsRow(true);
+    updateEverything();
   }
 
   function countEventsInEra(eraId) {
@@ -591,21 +685,21 @@ document.addEventListener("DOMContentLoaded", () => {
     return ev.era === tabId;
   }
 
-  // Decide which Tier 6 events should be mounted in DOM right now
-  // - In Search or Active Principle mode: automatically reveal ALL matching events across all 50!
-  // - Otherwise: show events in the user's active Era Tab (plus the currently selected event if any)
-  function getDisplayedTier6Events() {
+  function getDisplayedTier6State() {
     const allEvs = DATA.events || [];
-    const autoBanner = document.getElementById("eraAutoBanner");
+    const ui = DATA.ui;
 
     if (state.searchQuery) {
       const q = normalizeText(state.searchQuery);
       const hits = allEvs.filter((ev) => (combinedSearchIndex.get(ev.id) || "").includes(q));
-      if (autoBanner) {
-        autoBanner.textContent = DATA.ui.eraAutoFilterNote(formatNumber(hits.length));
-        autoBanner.hidden = hits.length === 0;
-      }
-      return { events: hits, isAutoFiltered: true };
+      return {
+        events: state.tier6Open ? hits : [],
+        isAutoFiltered: true,
+        bannerText: hits.length > 0
+          ? (state.tier6Open ? ui.eraAutoFilterNote(formatNumber(hits.length)) : ui.eraSearchCollapsedHint(formatNumber(hits.length)))
+          : "",
+        bannerClickable: !state.tier6Open && hits.length > 0
+      };
     }
 
     if (state.activePrincipleKey) {
@@ -614,63 +708,174 @@ document.addEventListener("DOMContentLoaded", () => {
       if (item && item.id) {
         const linkedIds = new Set(principleToEvents.get(item.id) || []);
         const hits = allEvs.filter((ev) => linkedIds.has(ev.id));
-        if (autoBanner) {
-          autoBanner.textContent = DATA.ui.eraAutoFilterNote(formatNumber(hits.length));
-          autoBanner.hidden = hits.length === 0;
-        }
-        return { events: hits, isAutoFiltered: true };
+        return {
+          events: state.tier6Open ? hits : [],
+          isAutoFiltered: true,
+          bannerText: hits.length > 0
+            ? (state.tier6Open ? ui.eraAutoFilterNote(formatNumber(hits.length)) : ui.eraPrincipleCollapsedHint(formatNumber(hits.length)))
+            : "",
+          bannerClickable: !state.tier6Open && hits.length > 0
+        };
       }
     }
 
-    if (autoBanner) autoBanner.hidden = true;
+    if (!state.tier6Open) {
+      return { events: [], isAutoFiltered: false, bannerText: "", bannerClickable: false };
+    }
+
     const filtered = allEvs.filter((ev) => eventBelongsToTab(ev, state.activeEraTab) || ev.id === state.selectedId);
-    return { events: filtered, isAutoFiltered: false };
+    return { events: filtered, isAutoFiltered: false, bannerText: "", bannerClickable: false };
   }
 
   let lastTier6Key = "";
   function renderTier6EventsRow(force = false) {
+    const level6Sec = document.getElementById("level-6");
+    const wrap = document.getElementById("tier6EventsWrap");
     const row = document.getElementById("tier6EventsRow");
     const tabsBar = document.getElementById("eraTabsBar");
-    if (!row) return;
+    const collapseBtn = document.getElementById("eraCollapseBtn");
+    const autoBanner = document.getElementById("eraAutoBanner");
+    if (!row || !wrap) return;
 
-    const { events, isAutoFiltered } = getDisplayedTier6Events();
-    const renderKey = `${state.lang}|${isAutoFiltered}|${events.map((e) => e.id).join(",")}`;
+    const { events, isAutoFiltered, bannerText, bannerClickable } = getDisplayedTier6State();
+
+    if (level6Sec) level6Sec.classList.toggle("tier6-collapsed", !state.tier6Open);
+    wrap.hidden = !state.tier6Open;
+    if (collapseBtn) collapseBtn.hidden = !state.tier6Open;
+
+    if (autoBanner) {
+      if (bannerText) {
+        autoBanner.textContent = bannerText;
+        autoBanner.classList.toggle("clickable", bannerClickable);
+        autoBanner.hidden = false;
+      } else {
+        autoBanner.hidden = true;
+      }
+    }
 
     if (tabsBar) {
       tabsBar.querySelectorAll(".era-tab-btn").forEach((btn) => {
-        const active = !isAutoFiltered && btn.dataset.era === state.activeEraTab;
+        const active = state.tier6Open && !isAutoFiltered && btn.dataset.era === state.activeEraTab;
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", active ? "true" : "false");
       });
     }
 
+    const renderKey = `${state.lang}|${state.tier6Open}|${isAutoFiltered}|${events.map((e) => e.id).join(",")}`;
     if (!force && renderKey === lastTier6Key) return;
     lastTier6Key = renderKey;
 
     row.innerHTML = "";
     events.forEach((ev) => {
-      row.appendChild(createNodeCard({ ...ev, isEvent: true }));
+      row.appendChild(createEventCard({ ...ev, isEvent: true }));
     });
   }
 
-  // ── 2. Graph Traversal (Curated Smart Lineage for Tier 6 Events + BFS for Tiers 1–4) ──
-  function computeDirect(id) {
-    const node = nodeMap.get(id);
-    const nodes = new Map([[id, 0]]);
+  // ── 2. Graph Traversal ──
+  // Rule A: Tiers 1–4 NEVER connect down to Tier 6 (terminate cleanly at Tier 5 Constitution!)
+  // Rule B: Clicking ANY Tier 6 Event IMMEDIATELY traces its complete continuous pathway up into Tiers 1–4!
+  function computeEventUpwardSubgraph(evNode, expandAllAncestors = false) {
+    const roots = new Set(evNode.roots || []);
+    const nodeDists = new Map([[evNode.id, 0], [DATA.constitution.id, 1]]);
     const edgeDists = new Map();
 
-    if (node && node.isEvent) {
-      // Direct view for a Tier 6 event: Constitution -> Event (+ matching principles glow!)
-      nodes.set(DATA.constitution.id, 1);
-      (incomingMap.get(id) || []).forEach((e) => edgeDists.set(e.idx, 1));
-      return { nodes, edgeDists, linkedPrinciples: new Set(node.principles || []) };
+    // Direct Constitution -> Event edge
+    (incomingMap.get(evNode.id) || []).forEach((e) => edgeDists.set(e.idx, 1));
+
+    // For every root of this event, find the shortest directed path to node-constitution
+    // preferring paths through other nodes already in `roots` so ZERO roots are ever unbridged!
+    const bridgedNodes = new Set([DATA.constitution.id, ...roots]);
+    const bridgedEdgeIdxs = new Set();
+
+    roots.forEach((r) => {
+      const queue = [[r, [r], []]];
+      const visited = new Set([r]);
+      let found = null;
+      while (queue.length) {
+        const [curr, nPath, ePath] = queue.shift();
+        if (curr === DATA.constitution.id) {
+          found = { nPath, ePath };
+          break;
+        }
+        const outs = [...(coreOutgoingMap.get(curr) || [])];
+        outs.sort((a, b) => {
+          const aPref = a.to === DATA.constitution.id || roots.has(a.to) ? 0 : 1;
+          const bPref = b.to === DATA.constitution.id || roots.has(b.to) ? 0 : 1;
+          return aPref - bPref;
+        });
+        for (const e of outs) {
+          if (!visited.has(e.to)) {
+            visited.add(e.to);
+            queue.push([e.to, [...nPath, e.to], [...ePath, e.idx]]);
+          }
+        }
+      }
+      if (found) {
+        found.nPath.forEach((nid) => bridgedNodes.add(nid));
+        found.ePath.forEach((eidx) => bridgedEdgeIdxs.add(eidx));
+      }
+    });
+
+    // Include any core edge connecting two nodes inside `bridgedNodes`
+    for (let i = 0; i < coreEdgeCount; i++) {
+      const e = allEdges[i];
+      if (bridgedNodes.has(e.from) && bridgedNodes.has(e.to)) {
+        bridgedEdgeIdxs.add(e.idx);
+      }
     }
 
+    bridgedNodes.forEach((nid) => {
+      if (nid === DATA.constitution.id) return;
+      const n = nodeMap.get(nid);
+      nodeDists.set(nid, n && n.level === 4 ? 1 : 2);
+    });
+    bridgedEdgeIdxs.forEach((eidx) => {
+      const e = allEdges[eidx];
+      edgeDists.set(eidx, e.to === DATA.constitution.id ? 1 : 2);
+    });
+
+    // In Full Lineage mode, also expand all upstream ancestors of the event's roots back to Tier 1
+    if (expandAllAncestors) {
+      const upQ = [...bridgedNodes].filter((id) => id !== DATA.constitution.id).map((id) => [id, 2]);
+      const upVis = new Set(bridgedNodes);
+      while (upQ.length) {
+        const [curr, d] = upQ.shift();
+        for (const e of incomingMap.get(curr) || []) {
+          if (!e.isCoreEdge) continue;
+          edgeDists.set(e.idx, Math.min(edgeDists.get(e.idx) ?? 99, d + 1));
+          if (!upVis.has(e.from)) {
+            upVis.add(e.from);
+            nodeDists.set(e.from, Math.min(nodeDists.get(e.from) ?? 99, d + 1));
+            upQ.push([e.from, d + 1]);
+          }
+        }
+      }
+    }
+
+    return {
+      nodes: nodeDists,
+      edgeDists,
+      linkedPrinciples: new Set(evNode.principles || [])
+    };
+  }
+
+  function computeDirect(id) {
+    const node = nodeMap.get(id);
+
+    // Clicking a Tier 6 Event IMMEDIATELY shows its full continuous pathway up into Tiers 1–4!
+    if (node && node.isEvent) {
+      return computeEventUpwardSubgraph(node, false);
+    }
+
+    // Tiers 1–4: STRICTLY use core edges only (never connect down to Tier 6!)
+    const nodes = new Map([[id, 0]]);
+    const edgeDists = new Map();
     (incomingMap.get(id) || []).forEach((e) => {
+      if (!e.isCoreEdge) return;
       nodes.set(e.from, 1);
       edgeDists.set(e.idx, 1);
     });
-    (outgoingMap.get(id) || []).forEach((e) => {
+    (coreOutgoingMap.get(id) || []).forEach((e) => {
       nodes.set(e.to, 1);
       edgeDists.set(e.idx, 1);
     });
@@ -679,36 +884,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function computeFullLineage(id) {
     const node = nodeMap.get(id);
+
+    if (node && node.isEvent) {
+      return computeEventUpwardSubgraph(node, true);
+    }
+
+    // Tiers 1–4 Full Lineage: strictly stays inside Tiers 1–5 (stops at Constitution, NEVER touches Tier 6!)
     const nodes = new Map([[id, 0]]);
     const edgeDists = new Map();
 
-    // Curated intellectual lineage for Tier 6 events (avoids flooding all 37 nodes via node-constitution!)
-    if (node && node.isEvent) {
-      const rootSet = new Set(node.roots || []);
-      const allowed = new Set([id, DATA.constitution.id, ...rootSet]);
-      nodes.set(DATA.constitution.id, 1);
-      rootSet.forEach((rid) => {
-        const rNode = nodeMap.get(rid);
-        nodes.set(rid, rNode && rNode.level === 4 ? 1 : 2);
-      });
-
-      allEdges.forEach((e) => {
-        if (e.to === id && e.from === DATA.constitution.id) {
-          edgeDists.set(e.idx, 1);
-        } else if (allowed.has(e.from) && allowed.has(e.to) && e.to !== id) {
-          edgeDists.set(e.idx, e.to === DATA.constitution.id ? 1 : 2);
-        }
-      });
-
-      return { nodes, edgeDists, linkedPrinciples: new Set(node.principles || []) };
-    }
-
-    // Standard Upstream + Downstream BFS for Tiers 1–4 (stops downstream at Constitution so all 50 events aren't flooded blindly)
     const upQueue = [[id, 0]];
     const upVisited = new Set([id]);
     while (upQueue.length) {
       const [curr, dist] = upQueue.shift();
       for (const e of incomingMap.get(curr) || []) {
+        if (!e.isCoreEdge) continue;
         edgeDists.set(e.idx, Math.min(edgeDists.get(e.idx) ?? 99, dist + 1));
         if (!upVisited.has(e.from)) {
           upVisited.add(e.from);
@@ -722,9 +912,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const downVisited = new Set([id]);
     while (downQueue.length) {
       const [curr, dist] = downQueue.shift();
-      // Do not expand past Constitution into all 50 Tier 6 events automatically; instead include only Tier 6 events that explicitly cite `id` in `roots`!
       if (curr === DATA.constitution.id) continue;
-      for (const e of outgoingMap.get(curr) || []) {
+      for (const e of coreOutgoingMap.get(curr) || []) {
         edgeDists.set(e.idx, Math.min(edgeDists.get(e.idx) ?? 99, dist + 1));
         if (!downVisited.has(e.to)) {
           downVisited.add(e.to);
@@ -732,19 +921,6 @@ document.addEventListener("DOMContentLoaded", () => {
           downQueue.push([e.to, dist + 1]);
         }
       }
-    }
-
-    // Also light up visible Tier 6 events that explicitly trace back to this Tier 1–4 node!
-    if (nodes.has(DATA.constitution.id)) {
-      (DATA.events || []).forEach((ev) => {
-        if ((ev.roots || []).includes(id)) {
-          const el = document.getElementById(ev.id);
-          if (el) {
-            nodes.set(ev.id, 2);
-            (incomingMap.get(ev.id) || []).forEach((e) => edgeDists.set(e.idx, 2));
-          }
-        }
-      });
     }
 
     return { nodes, edgeDists, linkedPrinciples: new Set() };
@@ -757,7 +933,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.searchQuery) {
       const q = normalizeText(state.searchQuery);
       const matched = new Map();
-      nodeMap.forEach((_, id) => {
+      nodeMap.forEach((n, id) => {
+        if (n.isEvent && !state.tier6Open) return;
         if ((combinedSearchIndex.get(id) || "").includes(q)) matched.set(id, 0);
       });
       return {
@@ -771,7 +948,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    // 2. Active Constitutional Principle (Upstream Tiers 1–4 + Constitution + Downstream matching Tier 6 Events!)
+    // 2. Active Constitutional Principle
     if (state.activePrincipleKey) {
       const { secIdx, itemIdx } = state.activePrincipleKey;
       const item = DATA.constitution.sections[secIdx]?.items[itemIdx];
@@ -779,14 +956,19 @@ document.addEventListener("DOMContentLoaded", () => {
         const pNodes = new Map();
         item.nodes.forEach((id) => pNodes.set(id, id === DATA.constitution.id ? 0 : 1));
         const linkedEvIds = item.id ? (principleToEvents.get(item.id) || []) : [];
-        linkedEvIds.forEach((evId) => pNodes.set(evId, 1));
+
+        // ONLY attach Tier 6 events & edges if Tier 6 is actually OPEN!
+        if (state.tier6Open) {
+          linkedEvIds.forEach((evId) => pNodes.set(evId, 1));
+        }
 
         const pEdges = new Map();
         allEdges.forEach((e) => {
+          if (!e.isCoreEdge && !state.tier6Open) return;
           if (pNodes.has(e.from) && pNodes.has(e.to)) pEdges.set(e.idx, 1);
         });
 
-        const msg = linkedEvIds.length > 0
+        const msg = state.tier6Open && linkedEvIds.length > 0
           ? ui.statusPrincipleWithEvents(item.label, formatNumber(linkedEvIds.length))
           : ui.statusPrinciple(item.label);
 
@@ -806,9 +988,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // 3. Selected or Hovered Node
     const focusId = state.selectedId || state.hoveredId;
     if (focusId) {
+      const focusedNode = nodeMap.get(focusId);
       const graph = state.traceMode === "lineage" ? computeFullLineage(focusId) : computeDirect(focusId);
-      const title = nodeMap.get(focusId)?.title || "";
+      const title = focusedNode?.title || "";
       const modeLabel = state.traceMode === "lineage" ? ui.traceLineage : ui.traceDirect;
+      const msg = state.selectedId
+        ? (focusedNode?.isEvent ? ui.statusEventSelected(title) : ui.statusPinned(title, modeLabel))
+        : "";
       return {
         mode: state.selectedId ? "selected" : "hover",
         focusId,
@@ -817,7 +1003,7 @@ document.addEventListener("DOMContentLoaded", () => {
         linkedPrinciples: graph.linkedPrinciples,
         dimSpine: true,
         allowFocus: Boolean(state.selectedId),
-        bannerMsg: state.selectedId ? ui.statusPinned(title, modeLabel) : ""
+        bannerMsg: msg
       };
     }
 
@@ -851,15 +1037,16 @@ document.addEventListener("DOMContentLoaded", () => {
         nodeMap.forEach((n, id) => {
           if (n.level === levelNum) lNodes.set(id, 0);
         });
-        if (levelNum === 6) {
+        if (levelNum === 6 && state.tier6Open) {
           lNodes.set(DATA.constitution.id, 1);
         }
         allEdges.forEach((e) => {
+          if (!e.isCoreEdge && (levelNum !== 6 || !state.tier6Open)) return;
           const fromLvl = nodeMap.get(e.from)?.level;
           const toLvl = nodeMap.get(e.to)?.level;
           const match =
-            (levelNum < 6 && (fromLvl === levelNum || (levelNum === 5 && toLvl === 5))) ||
-            (levelNum === 6 && toLvl === 6);
+            (levelNum < 6 && e.isCoreEdge && (fromLvl === levelNum || (levelNum === 5 && toLvl === 5))) ||
+            (levelNum === 6 && state.tier6Open && toLvl === 6);
           if (match) {
             lEdges.set(e.idx, 1);
             if (!lNodes.has(e.from)) lNodes.set(e.from, 1);
@@ -970,6 +1157,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const rects = new Map();
     const visibleCards = [];
     nodeMap.forEach((node, id) => {
+      // Never measure Tier 6 when collapsed!
+      if (node.isEvent && !state.tier6Open) return;
       const el = document.getElementById(id);
       if (!el || el.classList.contains("focus-hidden") || el.offsetParent === null) return;
       const r = getRectRelative(el);
@@ -978,7 +1167,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (!visibleCards.length) return;
-
     visibleCards.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
 
     const rows = [];
@@ -1006,7 +1194,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const cardRowIndex = new Map();
     rows.forEach((row) => row.cards.forEach((c) => cardRowIndex.set(c.id, row.index)));
 
-    // Find Era Header rect so the spine between Tier 5 (Constitution) and Tier 6 stays cleanly below the Era Tabs!
     const eraHeaderEl = document.querySelector(".era-header-block");
     const eraHeaderRect = (eraHeaderEl && eraHeaderEl.offsetParent !== null) ? getRectRelative(eraHeaderEl) : null;
 
@@ -1019,7 +1206,6 @@ document.addEventListener("DOMContentLoaded", () => {
     for (let i = 1; i < rows.length; i++) {
       let topGap = rows[i - 1].bottom;
       const botGap = rows[i].top;
-      // If Era Header sits between Tier 5 and Tier 6 row 0, place the horizontal corridor cleanly BELOW the Era Tabs!
       if (eraHeaderRect && rows[i - 1].level === 5 && rows[i].level === 6 && eraHeaderRect.bottom < botGap - 6) {
         topGap = eraHeaderRect.bottom;
       }
@@ -1036,52 +1222,31 @@ document.addEventListener("DOMContentLoaded", () => {
       maxY: lastR.bottom + 36
     });
 
-    // 2. Plan 2 Bundled Spine Layer
+    // 2. Plan 2 Bundled Spine Layer — ONLY between Tiers 1–5 (ZERO spine lines inside or above Tier 6!)
     const spineGroup = svgEl("g", { class: `spine-layer${model.dimSpine ? " dimmed" : ""}` });
 
     for (let r = 0; r < rows.length - 1; r++) {
       const upperRow = rows[r];
       const lowerRow = rows[r + 1];
+
+      // Never draw resting spine lines touching Tier 6 (keeps Tier 6 ultra-clean and distinct!)
+      if (upperRow.level >= 5 || lowerRow.level >= 6) continue;
+
       const corrY = corridors[r + 1].y;
-      const lvl = Math.min(6, upperRow.level);
+      const lvl = Math.min(4, upperRow.level);
 
       const upperXs = [];
       const lowerXs = [];
 
-      // Skip spine between two sub-rows of Tier 6 (events don't connect to each other; they all descend from Constitution!)
-      if (upperRow.level === 6 && lowerRow.level === 6) continue;
-
       upperRow.cards.forEach((c) => {
-        const hasOut = (outgoingMap.get(c.id) || []).some((e) => rects.has(e.to));
+        const hasOut = (coreOutgoingMap.get(c.id) || []).some((e) => rects.has(e.to));
         if (hasOut) upperXs.push({ x: c.rect.cx, y: c.rect.bottom });
       });
 
       lowerRow.cards.forEach((c) => {
-        const hasIn = (incomingMap.get(c.id) || []).some((e) => rects.has(e.from));
+        const hasIn = (incomingMap.get(c.id) || []).some((e) => e.isCoreEdge && rects.has(e.from));
         if (hasIn) lowerXs.push({ x: c.rect.cx, y: c.rect.top });
       });
-
-      // For Tier 5 -> Tier 6 (which has the era tabs bar in between), draw a neat rail below tabs and connect Tier 6 first row stems cleanly without cutting through tabs text
-      if (upperRow.level === 5 && lowerRow.level === 6 && lowerXs.length > 0) {
-        const xMin = Math.min(...lowerXs.map((p) => p.x));
-        const xMax = Math.max(...lowerXs.map((p) => p.x));
-        if (xMax > xMin + 2) {
-          spineGroup.appendChild(svgEl("line", {
-            x1: xMin.toFixed(1), y1: corrY.toFixed(1), x2: xMax.toFixed(1), y2: corrY.toFixed(1),
-            class: "spine-rail spine-l5"
-          }));
-        }
-        lowerXs.forEach((p) => {
-          spineGroup.appendChild(svgEl("line", {
-            x1: p.x.toFixed(1), y1: corrY.toFixed(1), x2: p.x.toFixed(1), y2: p.y.toFixed(1),
-            class: "spine-stem spine-l5"
-          }));
-          spineGroup.appendChild(svgEl("circle", {
-            cx: p.x.toFixed(1), cy: corrY.toFixed(1), r: "1.9", class: "spine-dot spine-dot-l5"
-          }));
-        });
-        continue;
-      }
 
       const allXs = [...upperXs.map((p) => p.x), ...lowerXs.map((p) => p.x)];
       if (allXs.length < 2) {
@@ -1229,7 +1394,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const x2 = inPortX.get(edge.idx) ?? rTo.cx;
       let y1, y2, waypoints;
 
-      // Special clean routing for Constitution -> Tier 6 (routes cleanly around the Era Tabs via outer Side Highway!)
       const isConstToEvent = edge.from === DATA.constitution.id && nodeMap.get(edge.to)?.level === 6;
 
       if (fromRow === toRow) {
@@ -1242,8 +1406,8 @@ document.addEventListener("DOMContentLoaded", () => {
           { x: x2, y: laneY },
           { x: x2, y: y2 }
         ];
-      } else if (isConstToEvent && eraHeaderRect) {
-        // Exit bottom of Constitution -> just below Constitution -> outer Side Highway -> corridor above event row -> event top!
+      } else if (isConstToEvent) {
+        // Route cleanly below Constitution -> outer Side Highway (completely bypassing Era Tabs!) -> corridor above target event -> event top!
         y1 = rFrom.bottom;
         y2 = rTo.top;
         const exitY = rFrom.bottom + 14;
@@ -1478,7 +1642,6 @@ document.addEventListener("DOMContentLoaded", () => {
       state.focusMode = false;
     }
 
-    // Ensure Tier 6 shows the right era/search/principle events BEFORE computing highlights & drawing SVG
     renderTier6EventsRow(false);
 
     currentModel = computeHighlightModel();
@@ -1531,6 +1694,7 @@ document.addEventListener("DOMContentLoaded", () => {
         sec.classList.remove("focus-hidden-level");
         return;
       }
+      // Keep Tier 6 hidden during Focus Mode if it has no included visible cards
       const hasVisible = sec.querySelector(".node:not(.focus-hidden)") !== null;
       sec.classList.toggle("focus-hidden-level", !hasVisible);
     });
@@ -1628,7 +1792,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncControlButtons();
 
-    // Related Constitutional Principles (Tier 6 Events)
     if (node.isEvent && (node.principles || []).length) {
       const pList = node.principles.map((pid) => principleMap.get(pid)).filter(Boolean);
       principlesCount.textContent = formatNumber(pList.length);
@@ -1654,7 +1817,6 @@ document.addEventListener("DOMContentLoaded", () => {
       drawerPrinciplesSection.hidden = true;
     }
 
-    // Intellectual Roots (Tier 6 Events -> clickable jump to Tiers 1–4)
     if (node.isEvent && (node.roots || []).length) {
       const rList = node.roots.map((rid) => nodeMap.get(rid)).filter(Boolean);
       rootsCount.textContent = formatNumber(rList.length);
@@ -1702,7 +1864,8 @@ document.addEventListener("DOMContentLoaded", () => {
       drawerIncomingList.innerHTML = `<li class="drawer-empty">${ui.drawerIncomingEmpty}</li>`;
     }
 
-    const out = outgoingMap.get(id) || [];
+    // For Tiers 1–4, only list core outgoing links (strict isolation from Tier 6)
+    const out = node.isEvent ? [] : (coreOutgoingMap.get(id) || []);
     outgoingCount.textContent = formatNumber(out.length);
     if (out.length) {
       drawerOutgoingList.innerHTML = out
@@ -1815,7 +1978,19 @@ document.addEventListener("DOMContentLoaded", () => {
     clearSearchBtn.hidden = true;
     closeDrawer();
 
-    state.legendFilter = state.legendFilter === f && f !== "all" ? "all" : f;
+    const nextFilter = state.legendFilter === f && f !== "all" ? "all" : f;
+    state.legendFilter = nextFilter;
+
+    // If user explicitly clicks Tier 6 in the top Legend Bar, open Tier 6 and scroll to it!
+    if (nextFilter === "l6") {
+      state.tier6Open = true;
+      renderTier6EventsRow(true);
+      requestAnimationFrame(() => {
+        const sec6 = document.getElementById("level-6");
+        if (sec6) sec6.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
     syncLegendButtons();
     updateEverything();
   });
